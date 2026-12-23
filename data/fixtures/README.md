@@ -1,0 +1,1 @@
+Do not fabricate production data. Fixtures must include the NFR-6 header fields: dataset_id, schema_version, sha256, row_count, synthetic, created_at. Verify checksum and schema before serving. Mark synthetic data visibly.

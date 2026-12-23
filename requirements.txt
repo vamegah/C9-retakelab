@@ -1,0 +1,1 @@
+# Populate only with exact pinned versions and CVE scan evidence recorded in DEPENDENCIES.md.

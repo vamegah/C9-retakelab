@@ -1,0 +1,13 @@
+# Secrets (NFR-2): only .env.example is tracked
+.env
+
+# Python environment and bytecode
+.venv/
+__pycache__/
+*.py[cod]
+
+# Test, lint, and type-check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage

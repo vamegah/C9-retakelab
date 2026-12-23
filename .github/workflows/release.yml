@@ -1,0 +1,9 @@
+name: Release
+on:
+  workflow_dispatch:
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Release packaging is not implemented; do not publish this scaffold as a finished application."
