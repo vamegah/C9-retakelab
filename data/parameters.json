@@ -1,4 +1,48 @@
 {
-  "source": "design",
-  "rationale": "Scaffold placeholder only. Replace with the complete project-specific parameter schema from approved requirements before implementation."
+  "schema_version": "1.0.0",
+  "parameters": {
+    "synthetic_fixture": {
+      "source": "design",
+      "rationale": "Inputs of scripts/generate_synthetic_fixture.py, which produces the SYNTHETIC development fixture data/fixtures/rounds_sample.json. The values are chosen so that the fixture exceeds the v1 minimum of 400 labeled rounds and contains both well-supported and low-support (n < 30) state buckets. They are not measurements of real matches, and no number derived from this fixture describes a real team, map, or patch.",
+      "value": {
+        "dataset_id": "retakelab-synthetic-v1",
+        "created_at": "2026-12-23T00:00:00Z",
+        "seed": 20261223,
+        "series_count": 50,
+        "rounds_per_series": 24,
+        "opponent_count": 6,
+        "maps": [
+          {"name": "Ascent", "sites": ["A", "B"]},
+          {"name": "Bind", "sites": ["A", "B"]},
+          {"name": "Haven", "sites": ["A", "B", "C"]}
+        ],
+        "attackers_alive_weights": [4, 16, 50, 24, 6],
+        "defenders_alive_weights": [6, 24, 50, 16, 4],
+        "utility_max": {"smoke": 2, "flash": 4, "recon": 2, "molly": 2},
+        "ultimates_max": 2,
+        "plant_time_sec": {"min": 20.0, "max": 95.0},
+        "post_plant_sec_max": 45.0,
+        "coordinates_missing_permille": 100,
+        "site_centers": {"A": [0.25, 0.3], "B": [0.75, 0.7], "C": [0.5, 0.85]},
+        "plant_spot_offsets": [[-0.08, -0.06], [0.07, -0.05], [-0.06, 0.08], [0.08, 0.07]],
+        "plant_spot_jitter": 0.04,
+        "retake_win_permille": {
+          "base": 310,
+          "per_attacker_alive": -110,
+          "per_defender_alive": 95,
+          "per_defuse_kit": 20,
+          "per_smoke": 30,
+          "per_flash": 18,
+          "per_recon": 22,
+          "per_molly": 26,
+          "per_ultimate": 40,
+          "min": 20,
+          "max": 980
+        },
+        "credits_step": 50,
+        "credits_spent_steps_max": 90,
+        "credits_remaining_steps_max": 180
+      }
+    }
+  }
 }

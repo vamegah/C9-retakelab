@@ -10,4 +10,8 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
 .coverage
+
+# Runtime SQLite databases and generated state
+var/

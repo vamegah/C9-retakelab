@@ -1,0 +1,4 @@
+# Checksummed and byte-compared files keep LF line endings on every platform (NFR-6, NFR-7).
+data/** text eol=lf
+migrations/*.sql text eol=lf
+tests/golden/** text eol=lf

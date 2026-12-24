@@ -1,0 +1,34 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+
+# PyYAML ships no type information and types-PyYAML is not an approved dependency.
+# Only yaml.safe_load is used, in src/service/config.py, and its result is validated.
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-config --strict-markers --import-mode=importlib"
+
+[tool.coverage.run]
+branch = true
+source = ["src/core"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

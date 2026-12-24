@@ -141,3 +141,45 @@ The remaining NFR-5 exception classes are available and covered by focused offli
 - Add `InsufficientDataError`, `NotFoundError`, and `ValidationError` to `src/core/errors.py`.
 - Extend `tests/unit/test_errors.py` to cover all five named types without asserting invented codes or statuses.
 - Run available offline checks and report exact commands, outputs, and unavailable tools; do not claim the complete NFR-5 is satisfied.
+
+### ✓ Step 3: Foundation dependencies and tooling
+Pin the approved Foundation runtime and development tools, configure packaging and quality tools, and record versions, purposes, licenses, and scan evidence.
+
+- Update the approved dependency manifests, `pyproject.toml`, `DEPENDENCIES.md`, and `.gitignore`.
+- Install only the approved pins into the project `.venv`; do not install globally.
+
+### ✓ Step 4: Foundation core contracts
+Implement pure error contracts, canonical hashing, typed records, dataset validation, and pure audit hashing with focused unit/property coverage.
+
+- Extend `src/core/errors.py`; add `src/core/hashing.py`, `records.py`, `datasets.py`, and `audit.py`.
+- Add offline tests for codes/envelopes, validation, checksum canonicalization, and deterministic audit hashes.
+
+### ✓ Step 5: Database migrations and adapters
+Implement the approved schema and I/O boundaries for migrations, registry, SQLite storage, fixture loading, GRID safe stub, and chained audit persistence.
+
+- Add `migrations/0001_init.sql` and the planned adapter modules.
+- Add migration, registry, integrity, adapter, and append-only audit integration tests.
+
+### ✓ Step 6: Foundation service and CLI
+Wire validated configuration, structured logging, readiness, error handling, request IDs, `/readyz`, and ingest/serve commands.
+
+- Add the planned service modules and `src/cli.py`; expose no routes beyond approved Foundation scope.
+- Add config/logging/readiness/CLI and offline serve smoke tests.
+
+### ✓ Step 7: Synthetic fixture and real ingest
+Generate the explicitly labeled synthetic fixture from documented design parameters and register it only through the implemented ingest path.
+
+- Add the planned generator, fixture, parameters, and registry artifacts.
+- Verify deterministic generation, checksum/schema enforcement, and idempotent ingestion.
+
+### ✓ Step 8: Structural checks and CI gates
+Replace applicable structural placeholders with executable Foundation checks and wire repository quality/security gates.
+
+- Update `scripts/check_enterprise.py`, `Makefile`, and `.github/workflows/ci.yml` as scoped in the approved plan.
+- Run the real configured checks; do not represent unavailable tools or later-phase checks as passing.
+
+### ✓ Step 9: Foundation documentation and acceptance
+Document verified Foundation behavior, requirement traceability, operations, architecture, provenance, and accepted ADR decisions; then execute final phase gates and stop.
+
+- Update only the planned docs using verified implementation and test evidence.
+- Report each Foundation requirement as PASS or BLOCKED and do not begin Core analytics.
