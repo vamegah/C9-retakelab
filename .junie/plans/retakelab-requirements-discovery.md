@@ -178,7 +178,7 @@ Replace applicable structural placeholders with executable Foundation checks and
 - Update `scripts/check_enterprise.py`, `Makefile`, and `.github/workflows/ci.yml` as scoped in the approved plan.
 - Run the real configured checks; do not represent unavailable tools or later-phase checks as passing.
 
-### * Step 9: Foundation documentation and acceptance
+### ✓ Step 9: Foundation documentation and acceptance
 Document verified Foundation behavior, requirement traceability, operations, architecture, provenance, and accepted ADR decisions; then execute final phase gates and stop.
 
 - Update only the planned docs using verified implementation and test evidence.
