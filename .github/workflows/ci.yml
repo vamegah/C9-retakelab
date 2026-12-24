@@ -1,9 +1,52 @@
 name: CI
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+
 jobs:
-  scaffold:
+  quality:
+    name: Foundation quality (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install pinned development environment
+        run: python -m pip install -r requirements-dev.txt
+      - name: Check Foundation requirements and data
+        run: python scripts/check_enterprise.py --root .
+      - name: Lint
+        run: python -m ruff check src tests scripts/check_enterprise.py scripts/generate_synthetic_fixture.py
+      - name: Check formatting
+        run: python -m ruff format --check src tests scripts/check_enterprise.py scripts/generate_synthetic_fixture.py
+      - name: Type check
+        run: python -m mypy --strict src/core src/service
+      - name: Test with core coverage gate
+        run: python -m pytest -q -p no:cacheprovider --cov=src/core --cov-fail-under=80
+
+  security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check enterprise scaffold structure
-        run: python scripts/check_enterprise.py --root .
+      - name: Scan repository secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned development environment
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run Bandit
+        run: python -m bandit -q -r src
+      - name: Audit runtime dependencies
+        run: pip-audit -r requirements.txt
+      - name: Audit development dependencies
+        run: pip-audit -r requirements-dev.txt

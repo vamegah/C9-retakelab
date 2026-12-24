@@ -11,6 +11,7 @@ from typing import Any
 
 from src.core.datasets import compute_dataset_sha256, parse_buy_records, parse_rounds
 from src.core.records import SCHEMA_VERSION
+from src.service.config import Settings
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS_DIR = REPO_ROOT / "migrations"
@@ -90,6 +91,31 @@ def write_document(path: Path, document: dict[str, Any]) -> Path:
     return path
 
 
+def settings_values(root: Path, **overrides: Any) -> dict[str, Any]:
+    """Setting values that keep every file of one test under ``root``."""
+    values: dict[str, Any] = {
+        "dataset_id": "unit-synthetic",
+        "fixture_path": (root / "fixtures" / "rounds.json").as_posix(),
+        "registry_path": (root / "data" / "registry.json").as_posix(),
+        "database_path": (root / "var" / "retakelab.db").as_posix(),
+        "migrations_dir": MIGRATIONS_DIR.as_posix(),
+        "log_file": (root / "var" / "log" / "retakelab.jsonl").as_posix(),
+    }
+    values.update(overrides)
+    return values
+
+
+def make_settings(root: Path, **overrides: Any) -> Settings:
+    return Settings(**settings_values(root, **overrides))
+
+
+def write_fixture(settings: Settings, n: int = 12, **document_overrides: Any) -> dict[str, Any]:
+    """Write a valid synthetic fixture for ``settings`` and return its document."""
+    document = make_document(n, dataset_id=settings.dataset_id, **document_overrides)
+    write_document(settings.fixture_path, document)
+    return document
+
+
 @dataclass(frozen=True)
 class AsgiResponse:
     status: int
@@ -101,7 +127,13 @@ class AsgiResponse:
         return json.loads(self.body.decode("utf-8"))
 
 
-async def _request(app: Any, method: str, path: str) -> AsgiResponse:
+async def _request(
+    app: Any, method: str, path: str, headers: dict[str, str] | None = None
+) -> AsgiResponse:
+    extra_headers = [
+        (name.lower().encode("latin-1"), value.encode("latin-1"))
+        for name, value in (headers or {}).items()
+    ]
     scope = {
         "type": "http",
         "asgi": {"version": "3.0", "spec_version": "2.3"},
@@ -112,7 +144,7 @@ async def _request(app: Any, method: str, path: str) -> AsgiResponse:
         "raw_path": path.encode("ascii"),
         "query_string": b"",
         "root_path": "",
-        "headers": [(b"host", b"testserver")],
+        "headers": [(b"host", b"testserver"), *extra_headers],
         "client": ("127.0.0.1", 50000),
         "server": ("testserver", 80),
         "state": {},
@@ -136,7 +168,10 @@ async def _request(app: Any, method: str, path: str) -> AsgiResponse:
         await app(scope, receive, send)
     except Exception as exc:
         raised = exc  # handed to the test through AsgiResponse.raised
-    start = next(message for message in sent if message["type"] == "http.response.start")
+    starts = [message for message in sent if message["type"] == "http.response.start"]
+    if not starts:
+        raise RuntimeError(f"{method} {path} produced no response") from raised
+    start = starts[0]
     body = b"".join(
         message.get("body", b"") for message in sent if message["type"] == "http.response.body"
     )
@@ -146,7 +181,7 @@ async def _request(app: Any, method: str, path: str) -> AsgiResponse:
     return AsgiResponse(status=start["status"], headers=headers, body=body, raised=raised)
 
 
-async def _run(app: Any, requests: list[tuple[str, str]]) -> list[AsgiResponse]:
+async def _run(app: Any, requests: list[tuple[Any, ...]]) -> list[AsgiResponse]:
     receive_queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
     startup = asyncio.Event()
     shutdown = asyncio.Event()
@@ -164,17 +199,26 @@ async def _run(app: Any, requests: list[tuple[str, str]]) -> list[AsgiResponse]:
         app({"type": "lifespan", "asgi": {"version": "3.0"}, "state": {}}, receive_queue.get, send)
     )
     await receive_queue.put({"type": "lifespan.startup"})
-    await startup.wait()
+    started = asyncio.create_task(startup.wait())
+    await asyncio.wait({started, lifespan}, return_when=asyncio.FIRST_COMPLETED)
+    if not startup.is_set():
+        started.cancel()
+        await lifespan
+        raise RuntimeError("lifespan ended before startup completed")
     if failures:
+        await lifespan
         raise RuntimeError(f"lifespan startup failed: {failures[0]}")
     try:
-        return [await _request(app, method, path) for method, path in requests]
+        return [await _request(app, *request) for request in requests]
     finally:
         await receive_queue.put({"type": "lifespan.shutdown"})
         await shutdown.wait()
         await lifespan
 
 
-def call_app(app: Any, *requests: tuple[str, str]) -> list[AsgiResponse]:
-    """Run the app's lifespan, send each ``(method, path)`` request, and shut down."""
+def call_app(app: Any, *requests: tuple[Any, ...]) -> list[AsgiResponse]:
+    """Run the app's lifespan, send each request in order, and shut down.
+
+    A request is ``(method, path)`` or ``(method, path, headers)``.
+    """
     return asyncio.run(_run(app, list(requests)))

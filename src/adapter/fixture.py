@@ -11,7 +11,7 @@ from typing import Any
 
 from src.adapter.registry import DatasetRegistry
 from src.core.datasets import Dataset, parse_dataset_document
-from src.core.errors import DataIntegrityError, NotFoundError
+from src.core.errors import ConfigError, DataIntegrityError, NotFoundError
 from src.core.records import BuyRecord, RoundRecord, SeriesRef
 
 
@@ -35,6 +35,8 @@ def read_fixture(path: Path) -> Dataset:
         ) from exc
     except UnicodeDecodeError as exc:
         raise DataIntegrityError(f"fixture {path.name}: not valid UTF-8", field="document") from exc
+    except OSError as exc:
+        raise ConfigError(f"fixture_path: cannot read {path}: {exc.strerror}") from exc
     try:
         document = json.loads(text, object_pairs_hook=_reject_duplicate_keys)
     except json.JSONDecodeError as exc:

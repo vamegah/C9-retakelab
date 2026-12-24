@@ -1,1 +1,34 @@
-# Defaults for application configuration. Define and validate the full schema under NFR-1.
+# C9 RetakeLab configuration file (NFR-1).
+#
+# Precedence, lowest to highest:
+#   1. defaults in src/service/config.py
+#   2. this file (or the file named by --config / C9_CONFIG_FILE)
+#   3. C9_* environment variables (see .env.example)
+#   4. CLI flags
+#
+# Unknown keys and invalid values stop startup with a field-level message.
+# Relative paths are resolved from the working directory (the repository root).
+# Secrets do not belong in this file; set them in the environment (NFR-2).
+
+# Data source used by `ingest`: fixture | grid. `grid` requires C9_GRID_API_KEY
+# and stays disabled until the GRID contract is verified (ADR-0001).
+source: fixture
+
+# Dataset that `ingest` registers and that the service verifies and serves.
+dataset_id: retakelab-synthetic-v1
+
+# Bundled fixture, dataset registry, SQLite database, and SQL migrations.
+fixture_path: data/fixtures/rounds_sample.json
+registry_path: data/registry.json
+database_path: var/retakelab.db
+migrations_dir: migrations
+
+# JSON-lines logging (NFR-3): level, rotating file, size limit, kept backups.
+log_level: INFO
+log_file: var/log/retakelab.jsonl
+log_max_bytes: 1048576
+log_backup_count: 5
+
+# HTTP bind address for `serve`.
+host: 127.0.0.1
+port: 8000

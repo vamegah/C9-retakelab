@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Final
 
 from src.core.datasets import Dataset, parse_header, verify_registration
-from src.core.errors import DataIntegrityError, NotFoundError
+from src.core.errors import ConfigError, DataIntegrityError, NotFoundError
 from src.core.records import DatasetHeader
 
 REGISTRY_VERSION: Final = 1
@@ -31,6 +31,12 @@ class DatasetRegistry:
             text = self._path.read_text(encoding="utf-8")
         except FileNotFoundError:
             return {}
+        except UnicodeDecodeError as exc:
+            raise DataIntegrityError(
+                f"registry {self._path.name}: not valid UTF-8", field="registry"
+            ) from exc
+        except OSError as exc:
+            raise ConfigError(f"registry_path: cannot read {self._path}: {exc.strerror}") from exc
         try:
             document = json.loads(text)
         except json.JSONDecodeError as exc:
@@ -115,10 +121,13 @@ class DatasetRegistry:
             "datasets": [entries[key].model_dump(mode="json") for key in sorted(entries)],
         }
         text = json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-        self._path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self._path.with_name(self._path.name + ".tmp")
-        with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, self._path)
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, self._path)
+        except OSError as exc:
+            raise ConfigError(f"registry_path: cannot write {self._path}: {exc.strerror}") from exc
