@@ -12,8 +12,16 @@ from typing import Any
 from src.core.datasets import compute_dataset_sha256, parse_buy_records, parse_rounds
 from src.core.records import SCHEMA_VERSION
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+MIGRATIONS_DIR = REPO_ROOT / "migrations"
+
 CREATED_AT = "2026-12-23T00:00:00Z"
 SOURCE = "SYNTHETIC test data built by tests/helpers.py"
+FIXED_NOW = "2026-12-23T12:00:00Z"
+
+
+def fixed_now() -> str:
+    return FIXED_NOW
 
 
 def make_round(index: int, **overrides: Any) -> dict[str, Any]:
