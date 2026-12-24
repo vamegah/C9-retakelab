@@ -1,7 +1,7 @@
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests"]
+src = ["."]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
@@ -16,7 +16,8 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-config --strict-markers"
+pythonpath = ["."]
+addopts = "--strict-config --strict-markers --import-mode=importlib"
 
 [tool.coverage.run]
 branch = true

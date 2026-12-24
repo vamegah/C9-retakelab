@@ -148,13 +148,13 @@ Pin the approved Foundation runtime and development tools, configure packaging a
 - Update the approved dependency manifests, `pyproject.toml`, `DEPENDENCIES.md`, and `.gitignore`.
 - Install only the approved pins into the project `.venv`; do not install globally.
 
-### * Step 4: Foundation core contracts
+### ✓ Step 4: Foundation core contracts
 Implement pure error contracts, canonical hashing, typed records, dataset validation, and pure audit hashing with focused unit/property coverage.
 
 - Extend `src/core/errors.py`; add `src/core/hashing.py`, `records.py`, `datasets.py`, and `audit.py`.
 - Add offline tests for codes/envelopes, validation, checksum canonicalization, and deterministic audit hashes.
 
-###   Step 5: Database migrations and adapters
+### * Step 5: Database migrations and adapters
 Implement the approved schema and I/O boundaries for migrations, registry, SQLite storage, fixture loading, GRID safe stub, and chained audit persistence.
 
 - Add `migrations/0001_init.sql` and the planned adapter modules.
