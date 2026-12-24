@@ -52,3 +52,6 @@ def test_ci_workflow_is_valid_yaml_with_quality_and_security_jobs() -> None:
         "ubuntu-latest",
         "windows-latest",
     ]
+    security_checkout = workflow["jobs"]["security"]["steps"][0]
+    assert security_checkout["uses"] == "actions/checkout@v4"
+    assert security_checkout["with"]["fetch-depth"] == 0
