@@ -11,3 +11,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .coverage
+
+# Runtime SQLite databases and generated state
+var/
