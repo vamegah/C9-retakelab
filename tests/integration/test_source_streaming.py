@@ -29,8 +29,7 @@ def test_configured_event_feeds_are_streamed_or_reported_missing() -> None:
         None,
     )
     if available is None:
-        assert all(status.event_feed.state == SourceFileState.MISSING for _, status in statuses)
-        return
+        pytest.fail("STL_DATA_DIR contains no available event feed referenced by val/series.csv")
 
     entry, feed_path = available
     assert feed_path is not None
