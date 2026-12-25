@@ -18,6 +18,7 @@ from typing import Final
 
 from src.core.errors import ConfigError, RetakeLabError
 from src.service.config import Settings, load_settings
+from src.service.grid_ingest import ingest_grid_source
 from src.service.ingest import ingest_dataset
 from src.service.logging_config import configure_logging, log_event, shutdown_logging
 
@@ -32,7 +33,11 @@ def _build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--config", type=Path, help="YAML configuration file")
     common.add_argument("--source", choices=("fixture", "grid"), help="data source")
-    common.add_argument("--dataset-id", dest="dataset_id", help="dataset identifier")
+    common.add_argument(
+        "--dataset-id",
+        dest="dataset_id",
+        help="fixture or normalized dataset identifier; raw GRID ingest uses per-series IDs",
+    )
     common.add_argument(
         "--log-level",
         dest="log_level",
@@ -59,6 +64,9 @@ def _report(error: RetakeLabError) -> None:
 
 
 def _ingest(settings: Settings) -> int:
+    if settings.source == "grid":
+        result = ingest_grid_source(settings)
+        return EXIT_ERROR if result.series_failed else EXIT_OK
     ingest_dataset(settings)
     return EXIT_OK
 

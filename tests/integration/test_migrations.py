@@ -17,6 +17,7 @@ from src.core.errors import ConfigError, DataIntegrityError
 from tests.helpers import FIXED_NOW, MIGRATIONS_DIR, fixed_now
 
 FR4_TABLES = {"rounds", "buy_records", "dataset_registry", "audit_log", "schema_migrations"}
+GRID_TABLES = {"grid_series_registry", "grid_game_sessions"}
 
 
 def _tables(connection: sqlite3.Connection) -> set[str]:
@@ -33,7 +34,13 @@ def _copy_migrations(tmp_path: Path) -> Path:
 
 
 def test_initial_migration_creates_the_five_fr4_tables(connection: sqlite3.Connection) -> None:
-    assert _tables(connection) == FR4_TABLES
+    assert FR4_TABLES <= _tables(connection)
+
+
+def test_grid_migration_creates_the_registry_and_session_tables(
+    connection: sqlite3.Connection,
+) -> None:
+    assert GRID_TABLES <= _tables(connection)
 
 
 def test_applied_migration_is_recorded_in_schema_migrations(
@@ -42,17 +49,21 @@ def test_applied_migration_is_recorded_in_schema_migrations(
     rows = connection.execute(
         "SELECT version, name, sha256, applied_at FROM schema_migrations"
     ).fetchall()
-    migration = discover_migrations(MIGRATIONS_DIR)[0]
+    migrations = discover_migrations(MIGRATIONS_DIR)
 
-    assert rows == [("0001", "init", migration.sha256, FIXED_NOW)]
-    assert applied_migrations(connection) == {"0001": migration.sha256}
+    assert rows == [
+        (migration.version, migration.name, migration.sha256, FIXED_NOW) for migration in migrations
+    ]
+    assert applied_migrations(connection) == {
+        migration.version: migration.sha256 for migration in migrations
+    }
 
 
 def test_first_run_reports_the_versions_it_applied(tmp_path: Path) -> None:
     database = connect(tmp_path / "new.db")
     try:
         assert applied_migrations(database) == {}
-        assert apply_migrations(database, MIGRATIONS_DIR, now=fixed_now) == ["0001"]
+        assert apply_migrations(database, MIGRATIONS_DIR, now=fixed_now) == ["0001", "0002"]
     finally:
         database.close()
 
@@ -63,7 +74,7 @@ def test_reapplying_migrations_is_a_no_op(connection: sqlite3.Connection) -> Non
     assert apply_migrations(connection, MIGRATIONS_DIR, now=fixed_now) == []
     assert apply_migrations(connection, MIGRATIONS_DIR, now=fixed_now) == []
 
-    assert connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (1,)
+    assert connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (2,)
     assert connection.execute("SELECT sql FROM sqlite_master ORDER BY name").fetchall() == (
         schema_before
     )
@@ -91,18 +102,18 @@ def test_restart_on_an_existing_database_file_keeps_the_data(tmp_path: Path) -> 
 
 def test_failed_migration_is_rolled_back_completely(tmp_path: Path) -> None:
     migrations = _copy_migrations(tmp_path)
-    (migrations / "0002_broken.sql").write_text(
+    (migrations / "0003_broken.sql").write_text(
         "CREATE TABLE half_applied (id INTEGER PRIMARY KEY);\n"
         "INSERT INTO table_that_does_not_exist VALUES (1);\n",
         encoding="utf-8",
     )
     database = connect(tmp_path / "rollback.db")
     try:
-        with pytest.raises(ConfigError, match="0002_broken failed and was rolled back"):
+        with pytest.raises(ConfigError, match="0003_broken failed and was rolled back"):
             apply_migrations(database, migrations, now=fixed_now)
 
-        assert _tables(database) == FR4_TABLES
-        assert applied_migrations(database).keys() == {"0001"}
+        assert FR4_TABLES | GRID_TABLES <= _tables(database)
+        assert applied_migrations(database).keys() == {"0001", "0002"}
         assert not database.in_transaction
     finally:
         database.close()
@@ -113,14 +124,14 @@ def test_pending_migration_is_applied_once_in_version_order(tmp_path: Path) -> N
     database = connect(tmp_path / "upgrade.db")
     try:
         apply_migrations(database, migrations, now=fixed_now)
-        (migrations / "0002_add_note.sql").write_text(
+        (migrations / "0003_add_note.sql").write_text(
             "CREATE TABLE note (id INTEGER PRIMARY KEY);\n", encoding="utf-8"
         )
 
-        assert apply_migrations(database, migrations, now=fixed_now) == ["0002"]
+        assert apply_migrations(database, migrations, now=fixed_now) == ["0003"]
         assert apply_migrations(database, migrations, now=fixed_now) == []
         assert "note" in _tables(database)
-        assert list(applied_migrations(database)) == ["0001", "0002"]
+        assert list(applied_migrations(database)) == ["0001", "0002", "0003"]
     finally:
         database.close()
 
@@ -202,8 +213,8 @@ def test_migration_applied_by_another_process_first_is_not_applied_twice(
     monkeypatch.setattr("src.adapter.migrations.applied_migrations", stale_then_real)
 
     assert apply_migrations(connection, MIGRATIONS_DIR, now=fixed_now) == []
-    assert calls == 2
-    assert connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (1,)
+    assert calls == 3
+    assert connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (2,)
     assert not connection.in_transaction
 
 

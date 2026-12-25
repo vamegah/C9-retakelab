@@ -21,6 +21,7 @@ REQUIRED_FOUNDATION_PATHS: Final = (
     ".env.example",
     "config/app.yaml",
     "migrations/0001_init.sql",
+    "migrations/0002_grid_series_registry.sql",
     "data/parameters.json",
     "data/fixtures/rounds_sample.json",
     "data/registry.json",
@@ -39,8 +40,13 @@ REQUIRED_FOUNDATION_PATHS: Final = (
     "src/core/records.py",
     "src/core/datasets.py",
     "src/core/audit.py",
+    "src/core/eligibility.py",
     "src/adapter/migrations.py",
     "src/adapter/registry.py",
+    "src/adapter/grid_registry.py",
+    "src/adapter/series_index.py",
+    "src/adapter/metadata.py",
+    "src/adapter/streaming.py",
     "src/adapter/store.py",
     "src/adapter/fixture.py",
     "src/adapter/grid.py",
@@ -49,6 +55,7 @@ REQUIRED_FOUNDATION_PATHS: Final = (
     "src/service/readiness.py",
     "src/service/app.py",
     "src/service/ingest.py",
+    "src/service/grid_ingest.py",
     "src/cli.py",
     "tests/unit/test_enterprise_check.py",
     "tests/unit/test_config.py",
@@ -57,9 +64,18 @@ REQUIRED_FOUNDATION_PATHS: Final = (
     "tests/unit/test_records.py",
     "tests/unit/test_datasets.py",
     "tests/unit/test_audit_chain.py",
+    "tests/unit/test_eligibility.py",
+    "tests/unit/test_series_index.py",
+    "tests/unit/test_metadata.py",
+    "tests/unit/test_streaming.py",
     "tests/unit/test_synthetic_fixture.py",
     "tests/integration/test_migrations.py",
+    "tests/integration/test_grid_registry.py",
+    "tests/integration/test_grid_ingest.py",
     "tests/integration/test_adapters.py",
+    "tests/integration/test_series_discovery.py",
+    "tests/integration/test_source_metadata.py",
+    "tests/integration/test_source_streaming.py",
     "tests/integration/test_registry.py",
     "tests/integration/test_store.py",
     "tests/integration/test_service.py",
@@ -83,6 +99,8 @@ PENDING_LATER_PHASE_CHECKS: Final = (
     "NFR-23 versioning and changelog (EXT)",
     "NFR-24 AI actor/reviewer audit semantics",
     "FR-5 through FR-27 analytics, API, artifact, and UI functionality",
+    "FR-1/FR-28–FR-31 end-to-end GRID adapter, registry, and CLI acceptance",
+    "FR-32–FR-41 reconstruction, analytics, coaching, benchmarking, and exploration",
 )
 
 
@@ -130,15 +148,19 @@ def check_environment_documentation(root: Path) -> list[str]:
     }
     prefix = _module_string(tree, "ENV_PREFIX")
     config_file_env = _module_string(tree, "CONFIG_FILE_ENV")
-    if not fields or prefix is None or config_file_env is None:
+    stl_data_dir_env = _module_string(tree, "STL_DATA_DIR_ENV")
+    if not fields or prefix is None or config_file_env is None or stl_data_dir_env is None:
         return ["NFR-1/NFR-2 environment check cannot derive the Settings environment contract"]
 
-    expected = {f"{prefix}{field.upper()}" for field in fields} | {config_file_env}
-    documented = re.findall(r"(?m)^\s*(C9_[A-Z0-9_]+)\s*=", env_text)
+    expected = {f"{prefix}{field.upper()}" for field in fields if field != "stl_data_dir"} | {
+        config_file_env,
+        stl_data_dir_env,
+    }
+    documented = re.findall(r"(?m)^\s*([A-Z][A-Z0-9_]*)\s*=", env_text)
     documented_set = set(documented)
     errors = []
     if len(documented) != len(documented_set):
-        errors.append("NFR-2 .env.example contains duplicate C9_* keys")
+        errors.append("NFR-2 .env.example contains duplicate environment keys")
     for key in sorted(expected - documented_set):
         errors.append(f"NFR-1/NFR-2 .env.example is missing {key}")
     for key in sorted(documented_set - expected):
@@ -174,11 +196,15 @@ def check_migrations(root: Path) -> list[str]:
         "buy_records",
         "dataset_registry",
         "audit_log",
+        "grid_series_registry",
+        "grid_game_sessions",
     }
     missing = sorted(required_tables - tables)
     errors = []
     if not first or first[0] != "0001":
         errors.append(f"NFR-7 expected the initial migration first; applied {first!r}")
+    if "0002" not in first:
+        errors.append("NFR-7 expected the approved GRID registry migration 0002")
     if second:
         errors.append(f"NFR-7 migration reapplication was not idempotent: {second!r}")
     if missing:

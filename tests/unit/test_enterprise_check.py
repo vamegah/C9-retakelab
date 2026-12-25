@@ -44,6 +44,29 @@ def test_environment_checker_reports_a_missing_documented_key(tmp_path: Path) ->
     assert errors == ["NFR-1/NFR-2 .env.example is missing C9_PORT"]
 
 
+def test_environment_checker_requires_the_unprefixed_data_root_alias(tmp_path: Path) -> None:
+    config_path = tmp_path / "src" / "service" / "config.py"
+    config_path.parent.mkdir(parents=True)
+    config_path.write_text(
+        (PROJECT_ROOT / "src" / "service" / "config.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    env_path = tmp_path / ".env.example"
+    env_path.write_text(
+        (PROJECT_ROOT / ".env.example")
+        .read_text(encoding="utf-8")
+        .replace(
+            "STL_DATA_DIR=C:/path/to/stl-hackathon-2026-grid-starter\n",
+            "",
+        ),
+        encoding="utf-8",
+    )
+
+    assert check_environment_documentation(tmp_path) == [
+        "NFR-1/NFR-2 .env.example is missing STL_DATA_DIR"
+    ]
+
+
 def test_ci_workflow_is_valid_yaml_with_quality_and_security_jobs() -> None:
     workflow = yaml.safe_load((PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text())
 

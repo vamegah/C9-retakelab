@@ -4,7 +4,17 @@ sessionId: session-261223-155953-ahmd
 
 # Scope and evidence
 
-### Discovery outcome
+### Current approved scope (2026-12-24)
+
+- RetakeLab targets all permitted VALORANT competitions in the official Sky's The Limit 2026 GRID starter dataset; Cloud9 is one selectable team, not a scope filter.
+- Source repository: `https://github.com/cloud9esports/stl-hackathon-2026-grid-starter`, reviewed at commit `af2355877299e99b27e247951415e6fb5a40fc82`. The application source path is `STL_DATA_DIR`; no live API key or API call is part of this direction.
+- New requirement IDs are NFR-25 and FR-28–FR-41 in `docs/requirements/project-v2.md`. The tracked registry remains fixture-only; all GRID-derived state and caches stay in ignored local runtime storage.
+- Current CORE phase remains Foundation, expanded to include source isolation, dynamic series discovery, metadata resolution, eligibility/completeness, streaming ingestion, and incremental refresh. Do not begin reconstruction/analytics until Foundation passes.
+- Official repository documentation was reviewed at commit `af2355877299e99b27e247951415e6fb5a40fc82`; the process-configured `STL_DATA_DIR` origin/revision was not inspected. Its sparse source path contains the complete index and six metadata tables but zero compressed event feeds, so no real event record was streamed. The all-series run counted 857 rows and 2,081 game sessions without hardcoding either count.
+
+### Historical discovery outcome (before Foundation implementation)
+
+This discovery snapshot is retained as historical context; current implementation status is in `docs/implementation-status.md`.
 
 - Authority: `docs/requirements/00-shared-contract.md` → `docs/requirements/project-v2.md` → non-conflicting `docs/requirements/project-v1-baseline.md`; `AGENTS.md` and `.junie/guidelines.md` impose additional execution controls. V1 and v2 reuse FR numbers for different requirements; never treat an ID as interchangeable across versions.
 - `README.md` and `docs/implementation-status.md` identify an unimplemented v2 scaffold. `src/` contains only four layer README files; `tests/` contains only README files. No runtime implementation, executable tests, fixture dataset, model, dataset registry, or SQL migration was found. All three ADRs are **PROPOSED**, not accepted.
@@ -13,11 +23,11 @@ sessionId: session-261223-155953-ahmd
 
 ### Traceability convention
 
-The inventory tabs cover every v2 `NFR-1`–`NFR-24` and `FR-1`–`FR-27` individually, including tier and acceptance intent. Paths in those tabs are **proposed future implementation/test locations**, not existing files or approved cross-component design; existing documents and scaffold paths are named as evidence. Proposed `src/core`, `src/adapter`, `src/service`, and `src/ui` locations follow the existing layer READMEs. All proposed tests are currently absent. Where several requirements share a test file, each row identifies the cases that file must eventually cover.
+The original inventory covers the pre-update `NFR-1`–`NFR-24` and `FR-1`–`FR-27`; the approved update adds NFR-25 and FR-28–FR-41 in `docs/requirements/project-v2.md`. Proposed paths remain plans, not proof of implementation. Source-derived fixtures, metadata, registry state, and caches must not be committed.
 
-### Scope limits
+### Original scope limits (superseded only by the approved scope update)
 
-No draft tools, placement heatmaps, live tracking, video/CV, player ratings, full-round probability, generic scouting UI, deep learning, runtime training, external IdP, or second datastore. No invented GRID contract, endpoints, data, metrics, or implementation status. CORE comes first; do not partially build EXT.
+The current scope specifically adds competition-wide team/player intelligence and coaching evidence; unrelated generic scouting, draft tools, placement heatmaps, live tracking, video/CV, player ratings, full-round probability, deep learning, runtime training, external IdP, and a second datastore remain out of scope. Never invent data, fields, metrics, or implementation status. CORE comes first; do not partially build EXT.
 
 # NFR inventory
 
@@ -96,35 +106,39 @@ Every implementation and test filename below is a proposed future location unles
 - **Superseded or deepened:** v1 FR-1 adapter selection → v2 FR-1–4 registry/schema/ingest/migrations; v1 FR-2–7 → v2 FR-5–11 plus model registry FR-8; v1 FR-8 → v2 FR-20 plus full NFR-14 provenance; v1 FR-9 → v2 FR-23–26 thin service client and accessibility; v1 FR-10 CLI → v2 ingest/eval/audit commands and reproducibility contract. Preserve old `out/cards/<opponent_id>.md` behavior only where compatible with approved v2 FR-20/FR-22 design; do not silently implement optional FR-22.
 - V1 alone requests a card footer with three provenance values; v2 NFR-14 adds all six. V1's low-confidence predictive result remains governed by literal `INSUFFICIENT DATA`. V2 adds fixed stack, registries, stricter contracts and audit; the v1 non-goals still apply.
 
-### Conflicts, missing inputs, and approval stops
+### Historical conflicts and current approval stops
+
+The original discovery blockers below are retained where useful but updated for the approved local starter-dataset direction and current implementation evidence.
 
 1. **Endpoint conflict:** EXT FR-22 explicitly requires `GET /artifacts`, while the v2 guardrail prohibits endpoints outside FR-13's exact list. Do not implement that route until requirements are reconciled.
-2. **Foundation gate ordering:** Foundation demands green `/readyz`, but readiness requires a loaded verified model; FR-7/8 model work comes later in Core. Keep the stated gate and flag it blocked pending a human-approved ordering/acceptance resolution; do not claim readiness green or quietly relax it.
+2. **Foundation readiness scope — resolved by owner approval 2026-12-23:** Foundation `/readyz` covers config, migrations, and the verified fixture/normalized dataset; the model check is explicitly `not_implemented` until FR-7/8. Do not claim model readiness early.
 3. **Tier conflict:** shared contract says EXT must exist with tests, while v2 sequencing says EXT may be cut and must not block CORE. Resolve delivery expectations with the requirements owner; CORE remains first under project governance.
 4. **Artifact determinism:** `generated_at` UTC and `card_sha256` must coexist with byte-identical re-export. Human approval is required for timestamp reuse/canonicalization and a non-self-referential card hash definition. Dataset/header checksum serialization likewise requires an agreed non-self-referential rule.
-5. **Data absent/incomplete:** no ≥400-row fixture, registry, model/spec, utility cost table, or training metrics exist. V1's `RoundRecord` lacks coordinates, opponent ID, and the purchase/next-round relationships needed by clustering, profiler and eco analysis; `BuyRecord` and reliable round linkage need an approved schema and real or visibly synthetic source. Missing support must remain `INSUFFICIENT DATA`; do not fabricate data. Confirm the domain meaning of the v1 `defuse_kits` feature before encoding it.
-6. **External contracts:** GRID methods are specified internally but external endpoints, fields, auth, versions and permissions are not verified. Before any live integration, consult official GRID documentation and record exact URL, access date, version and evidence; obtain credentials only through approved channels. GRID remains a safe unconfigured stub until then. Verify utility cost source and patch or mark approved design values as such.
+5. **Data/metric limits:** the synthetic 1,200-round fixture and the external GRID index/metadata are available; no empirical model, model spec, utility-cost source, or training metrics exist. V1 `RoundRecord` does not provide all event-level features; inspect actual feeds before Core and leave unsupported measures unavailable. Confirm the v1 `defuse_kits` meaning before encoding it.
+6. **External source contract:** the live GRID API is superseded by the pinned official starter repository at commit `af2355877299e99b27e247951415e6fb5a40fc82`. The configured sparse checkout contains the index/metadata but no compressed event feeds; no real feed fields have been inspected. Do not add a live API client. Validate feed fields when files are available; verify utility-cost sources or mark approved design values as such.
 7. **Approval/security:** approve material ADRs and schema/API/security choices before implementation. Dependency additions require approval, exact pins, licenses, and real CVE scan evidence. EXT argon2id/session/roles and audit actor/reviewer semantics require security-boundary approval. Confirm how NFR-24 applies to build-agent activity.
-8. **Scaffold conflicts:** CI only runs a partial existence check; `scripts/check_provenance.py` intentionally exits unimplemented; most Make targets print placeholders; Docker/compose are not deployable; parameters/config/env are incomplete. Three ADR files exist but are not accepted. No claim follows from a structural file existing.
+8. **Remaining scaffold work:** `scripts/check_provenance.py`, packaging/Docker/compose, release, full provenance, load, and later API/UI gates remain incomplete. ADR-0001/0003 are accepted for Foundation; ADR-0002 remains proposed. A file's existence is not completion evidence.
 9. **Other ambiguity:** define exact available-coordinate and feature inputs, model-missing versus dataset-corrupt startup behavior, metric support propagation, threshold tie ordering and truncation selection, CV/held-out dataset split, stable error/status mapping, cache invalidation, and offline bundle environment before their respective slices. Do not invent decisions or metrics.
 
 # Phase gates and first slice
 
-### Phase gates — exact v2 build order
+### Phase gates — updated v2 build order
 
-1. **Foundation:** NFR-1, 2, 3, 5, 6, 7; FR data layer and migrations. Gate: service starts, `/readyz` green, checksum enforced. Currently blocked by missing prerequisites and the readiness/model sequencing conflict.
-2. **Core:** deepened analytics FRs plus property/determinism tests. Gate: 100× determinism and ≥80% core coverage.
-3. **Service & contract:** FastAPI host, OpenAPI, error envelope, tracing, health/metrics. Gate: contract test and p95 load budget.
-4. **Artifacts & audit:** NFR-14 provenance and hash-chained audit/verification. Gate: golden files and audit chain.
-5. **UI:** thin client, provenance hover, accessibility walkthrough, degradation. Gate: signed a11y checklist.
-6. **Hardening [EXT]:** implement only applicable, explicitly tagged EXT requirements after CORE and approvals; generic cross-project sequencing items do not authorize new RetakeLab features.
-7. **Docs & video:** ADRs, architecture, operations, methodology, and three-minute offline demo. Cross-cutting security, packaging, full `make gate`, and offline verification remain required where specified; no gate is currently asserted passed.
+1. **Foundation:** NFR-1, 2, 3, 5, 6, 7, 25; FR-1–4 and FR-28–31. Gate: validated `STL_DATA_DIR`, dynamic full-index discovery, metadata resolution, eligibility/exclusion reporting, per-series content hashes/status, streamed ingestion, fixture/normalized-dataset checksum enforcement, and no GRID-derived Git content. `/readyz` is scoped per the 2026-12-23 owner approval; its model check remains `not_implemented` until FR-7/8.
+2. **Core reconstruction and features:** FR-32–33. Gate: independent session sequencing, partial-state merge, reversals/rollbacks, missing-vs-zero, and source provenance validated with offline synthetic tests and permitted source checks.
+3. **Core analytics and model registry:** FR-5–11 and FR-34–37. Gate: only verified source-supported metrics, each with a defined denominator, `n`, context, and provenance; 100× determinism and ≥80% `src/core` coverage.
+4. **Coaching and benchmarking:** FR-38–39. Gate: context-qualified comparisons and evidence-backed, sample-labeled, non-causal recommendations; unresolved metric-specific confidence thresholds block affected recommendations.
+5. **Service & contract:** FR-13–18 plus filter contracts from FR-34/40. Gate: exact route allowlist, strict schemas, tracing, and load budget.
+6. **Artifacts & audit:** NFR-14, NFR-19, FR-20–21. Gate: full provenance, byte-identical exports, and verified audit chain.
+7. **UI:** FR-23–26, FR-40, NFR-11. Gate: competition-wide selection, metric provenance, accessibility, and graceful degradation.
+8. **Hardening [EXT]:** implement only applicable, explicitly tagged EXT requirements after every CORE gate passes; EXT must not block CORE.
+9. **Docs & video:** architecture, operations, methodology, provenance, accepted ADRs, and offline demo based only on verified implementation evidence.
 
-### Proposed first CORE slice — approval only
+### Completed first slice of the revised Foundation phase
 
-Limit work to the **typed exception hierarchy portion of NFR-5**: introduce a common base plus `ConfigError`, `DataIntegrityError`, `InsufficientDataError`, `NotFoundError`, and `ValidationError` in proposed `src/core/errors.py`, with offline unit tests in proposed `tests/unit/test_errors.py`. Use only the Python standard library in implementation. Do not add error codes, HTTP statuses, response envelopes, imports from external packages, schema, datasets, services, endpoints, or dependencies in this slice. Later approved slices must complete those NFR-5 requirements; this slice alone cannot satisfy the full NFR.
+The **FR-28 dynamic series discovery** slice is complete: `STL_DATA_DIR` is validated, the standard-library CSV reader enumerates every row in `val/series.csv`, feed/supplement paths are confined, and synthetic multi-competition tests plus a pinned-source full-index check pass. No series ID is hardcoded and no source metadata is copied into tests.
 
-After approval for implementation, run available offline checks honestly, record exact commands and actual output, and report unavailable tools rather than install them without approval. Keep the repository unchanged until then.
+The local `.zst` reader is approved in principle, but any package must still have an exact pin, license, CVE evidence, manifest entry, and actual scan before use. Do not download/decompress the full corpus. Run offline tests and report exact commands/results; no compliance claim follows from documentation alone.
 
 # Delivery Steps
 
@@ -183,3 +197,67 @@ Document verified Foundation behavior, requirement traceability, operations, arc
 
 - Update only the planned docs using verified implementation and test evidence.
 - Report each Foundation requirement as PASS or BLOCKED and do not begin Core analytics.
+
+### ✓ Step 10: Formalize the VALORANT-wide product scope
+Revise the authoritative project requirements and phase plan to reflect the approved all-permitted-competitions direction before implementation.
+
+- Add explicit, traceable FR/NFR IDs for dataset discovery, eligibility, streaming ingestion, reconstruction, competition intelligence, coaching evidence, and cross-competition UX.
+- Preserve existing requirement history and CORE/EXT sequencing; identify unresolved source-data and acceptance questions without inventing answers.
+- Update implementation status to distinguish implemented Foundation behavior from newly scoped, unimplemented requirements; do not modify application code in this step.
+
+### ✓ Step 11: Implement revised Foundation discovery slice
+Implement and verify FR-28 only before advancing to subsequent Foundation requirements.
+
+- Add validated `STL_DATA_DIR` configuration and the dynamic `val/series.csv` reader with safe feed/supplement path resolution.
+- Add offline synthetic unit tests for multiple competitions, missing files, duplicate/invalid IDs, path traversal, and newly added index rows.
+- Verified with focused tests; the configured-index integration test parsed all rows from the configured source path. Its local Git origin/revision was not inspected; the all-series run later counted 857 rows.
+- Do not ingest feeds, add a decompression dependency, change persistent schema, or claim full Foundation acceptance in this slice.
+
+### ✓ Step 12: Resolve metadata identity and eligibility
+Inspect the official metadata contract, then implement FR-29 and FR-30 with field-level validation and explicit completeness/exclusion reasons.
+
+- Use only verified metadata table headers and relationships; preserve GRID IDs and do not infer missing dimensions.
+- Add offline synthetic tests for identity resolution, valid/invalid sessions, incomplete games, missing-versus-zero, and exclusion reasons.
+- Do not begin analytics or event reconstruction until the exact source fields and eligibility rules are verified.
+- All six metadata tables and configured VALORANT game sessions passed the source-contract integration test; the local source path's Git origin/revision was not inspected.
+
+### ✓ Step 13: Stream feeds and optional supplements
+Implement FR-31 as a bounded streaming reader for the per-series zstd JSONL feeds and optional ability supplements.
+
+- Add one exact, approved, license-recorded zstandard runtime pin, then run dependency/CVE scans before installing it in `.venv`.
+- Validate feed paths under `STL_DATA_DIR`, report absent/missing files explicitly, and yield one JSON object at a time without materializing the full corpus.
+- Add synthetic compressed-stream tests and an optional configured-source smoke check; do not reconstruct events or persist derived records in this slice.
+- Synthetic zstd/JSONL tests passed; the configured-source check found no compressed feed files. No real feed or corpus was decoded, so FR-31 remains partial pending complete source files and full-run verification.
+
+### ✓ Step 14: Resolve Foundation ingestion and registry blockers
+Confirm source availability and obtain approval for the local per-series persistence boundary before changing the database schema.
+
+- The official documentation is pinned at `af2355877299e99b27e247951415e6fb5a40fc82`; the process-configured sparse source path has no event feeds and its Git origin/HEAD was not inspected. An attempted feed fetch failed for lack of disk space, so no real event record was streamed.
+- The user approved SQLite and the two-table registry/session schema; no schema was changed during this decision step.
+
+### ✓ Step 15: Add approved GRID registry migration
+Implement the approved SQLite registry/session schema and adapter persistence boundary.
+
+- Add `migrations/0002_grid_series_registry.sql` with `grid_series_registry` and `grid_game_sessions`; store only IDs, content hashes, statuses/completeness, and reason arrays, never raw event payloads or names.
+- Add parameterized adapter operations and unit/integration tests for constraints, composite keys, idempotent upserts, foreign keys, and transaction rollback.
+- Do not wire feed ingestion or add API routes in this slice; retain the Foundation gate until end-to-end status recording is integrated.
+- The migration/store tests, audit transaction tests, full suite, and configured source checks passed; the store is intentionally not wired into the GridAdapter yet.
+
+### ✓ Step 16: Wire Foundation GRID ingestion
+Connect the dynamic source index, streamed feeds, metadata eligibility, and local SQLite registry as one incremental Foundation ingest path.
+
+- Hash each compressed source file in bounded reads; when unchanged, preserve no-op behavior. Missing event feeds and optional supplements receive explicit per-series status rather than silent omission.
+- Stream each series one at a time, validate the event JSONL, assess metadata game sessions, and persist hashes/status/session eligibility plus chained audit rows in one transaction.
+- Add offline synthetic tests for repeat ingestion, changed hashes, missing/corrupt inputs, multiple sessions, and rollback; verify the configured source index/metadata without materializing the full corpus or claiming real feed coverage.
+- The owner approved the raw-series registry/normalized-dataset boundary and all-series CLI semantics: `ingest --source grid` processes every index row, with each `series_id` as the raw registry key; NFR-6 applies to later normalized datasets.
+- Do not reconstruct rounds, compute analytics, implement API routes, or start the next CORE phase in this step.
+- Synthetic all-series CLI tests and source-index/metadata checks passed; no real-feed decode or full corpus run is claimed because the configured checkout contains no feeds.
+
+### ✓ Step 17: Foundation acceptance and phase report
+Run final Foundation gates, inspect the complete application diff for source-data leakage, update traceability, and stop with PASS or BLOCKED evidence.
+
+- Run the full offline suite, lint/format, strict type checks, structural/security/dependency checks, and fixture CLI smoke.
+- Review all changed and untracked files; never stage the external source repository or derived GRID data.
+- Report every Foundation requirement explicitly and do not begin Core reconstruction or analytics in this execution.
+- Final verification: 375 tests passed with 99.43% `src/core` coverage; Ruff, strict mypy, structural, Bandit, dependency, and synthetic-generator checks passed. The pinned sparse source run recorded 857 series/2,081 game sessions but has no compressed event feeds, so Foundation remains BLOCKED and no Core work started.
+- `git diff --check` reports one trailing blank line at EOF in `.env.example`; no source feed payloads or derived GRID rows are tracked in the application repository.

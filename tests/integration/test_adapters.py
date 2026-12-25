@@ -1,9 +1,9 @@
 """Fixture and GRID adapters behind the v1 data contract (v1 FR-1, v2 FR-1, FR-2)."""
 
 import ast
+import csv
 import socket
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -11,11 +11,21 @@ from src.adapter import grid as grid_module
 from src.adapter.fixture import FixtureAdapter, read_fixture
 from src.adapter.grid import GridAdapter
 from src.adapter.registry import DatasetRegistry
-from src.core.errors import ConfigError, DataIntegrityError, NotConfigured, NotFoundError
+from src.core.errors import DataIntegrityError, NotConfigured, NotFoundError
 from src.core.records import BuyRecord, RoundRecord, SeriesRef
 from tests.helpers import make_document, write_document
 
 CONTRACT_METHODS = {"list_series", "get_rounds", "get_economy"}
+
+
+def _write_grid_index(root: Path, series_ids: list[str]) -> None:
+    index = root / "val" / "series.csv"
+    index.parent.mkdir(parents=True, exist_ok=True)
+    with index.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("series_id", "file"))
+        for series_id in series_ids:
+            writer.writerow((series_id, f"val/events_{series_id}.jsonl.zst"))
 
 
 def _public_methods(adapter_type: type) -> set[str]:
@@ -160,29 +170,39 @@ def test_fixture_adapter_refuses_a_fixture_replaced_after_registration(tmp_path:
         adapter.list_series("any", "any")
 
 
-@pytest.mark.parametrize("api_key", [None, "", "configured-key"])
-def test_grid_adapter_raises_not_configured_from_every_method(api_key: str | None) -> None:
-    adapter = GridAdapter(api_key=api_key)
-    calls: list[tuple[Any, tuple[str, ...]]] = [
-        (adapter.list_series, ("league", "season")),
-        (adapter.get_rounds, ("series",)),
-        (adapter.get_economy, ("series",)),
+def test_grid_adapter_lists_every_indexed_series_dynamically(tmp_path: Path) -> None:
+    series_ids = ["TEST-SERIES-01", "TEST-SERIES-02"]
+    _write_grid_index(tmp_path, series_ids)
+
+    adapter = GridAdapter(tmp_path)
+
+    assert adapter.list_series("ignored-league", "ignored-season") == [
+        SeriesRef(series_id=series_id) for series_id in series_ids
     ]
 
-    for method, arguments in calls:
-        with pytest.raises(NotConfigured) as caught:
-            method(*arguments)
-        assert isinstance(caught.value, ConfigError)
-        assert caught.value.code == "C9-CONFIG-005"
-        assert "fixture" in caught.value.remediation
-        if api_key:
-            assert "has not been verified" in str(caught.value)
-            assert api_key not in str(caught.value)
-        else:
-            assert "C9_GRID_API_KEY is not set" in str(caught.value)
+
+def test_grid_adapter_reports_missing_index(tmp_path: Path) -> None:
+    with pytest.raises(NotFoundError, match="series.csv does not exist"):
+        GridAdapter(tmp_path).list_series("any", "any")
 
 
-def test_grid_adapter_never_opens_a_network_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_grid_adapter_reports_missing_series_and_defers_reconstruction(
+    tmp_path: Path,
+) -> None:
+    _write_grid_index(tmp_path, ["TEST-SERIES-01"])
+    adapter = GridAdapter(tmp_path)
+
+    with pytest.raises(NotFoundError, match="TEST-SERIES-99"):
+        adapter.get_rounds("TEST-SERIES-99")
+    with pytest.raises(NotConfigured, match="reconstruction is not implemented"):
+        adapter.get_rounds("TEST-SERIES-01")
+    with pytest.raises(NotConfigured, match="reconstruction is not implemented"):
+        adapter.get_economy("TEST-SERIES-01")
+
+
+def test_grid_adapter_never_opens_a_network_connection(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     def refuse(*args: object, **kwargs: object) -> None:
         raise AssertionError("the GRID stub must not touch the network")
 
@@ -190,14 +210,14 @@ def test_grid_adapter_never_opens_a_network_connection(monkeypatch: pytest.Monke
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
 
-    for api_key in (None, "configured-key"):
-        adapter = GridAdapter(api_key=api_key)
-        with pytest.raises(NotConfigured):
-            adapter.list_series("league", "season")
-        with pytest.raises(NotConfigured):
-            adapter.get_rounds("series")
-        with pytest.raises(NotConfigured):
-            adapter.get_economy("series")
+    _write_grid_index(tmp_path, ["TEST-SERIES-01"])
+    adapter = GridAdapter(tmp_path)
+
+    assert adapter.list_series("league", "season") == [SeriesRef(series_id="TEST-SERIES-01")]
+    with pytest.raises(NotConfigured):
+        adapter.get_rounds("TEST-SERIES-01")
+    with pytest.raises(NotConfigured):
+        adapter.get_economy("TEST-SERIES-01")
 
 
 def test_grid_module_contains_no_network_or_url_code() -> None:
@@ -209,5 +229,5 @@ def test_grid_module_contains_no_network_or_url_code() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
 
-    assert imported == {"typing", "src"}
+    assert imported == {"collections", "pathlib", "typing", "src"}
     assert "http://" not in source and "https://" not in source

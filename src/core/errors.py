@@ -59,7 +59,7 @@ class NotConfigured(ConfigError):
     """Raised when a data source is selected without its required configuration."""
 
     default_remediation: ClassVar[str] = (
-        "Use --source fixture, or supply the credentials and verified contract for this source."
+        "Use --source fixture, or configure the required local data source before selecting it."
     )
 
 

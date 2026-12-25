@@ -37,10 +37,7 @@ class IngestResult:
 
 def _read_source(settings: Settings) -> Dataset:
     if settings.source == "grid":
-        raise NotConfigured(
-            "source: ingest from GRID is disabled because the GRID API contract has not been "
-            "verified against official documentation (ADR-0001)"
-        )
+        raise NotConfigured("source: local GRID feed ingestion is not implemented yet (FR-31)")
     dataset = read_fixture(settings.fixture_path)
     if dataset.header.dataset_id != settings.dataset_id:
         raise ValidationError(
