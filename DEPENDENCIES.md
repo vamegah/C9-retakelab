@@ -23,6 +23,7 @@ Python support remains 3.11+ as specified by the project stack. Direct runtime r
 | `typing-extensions` | `4.16.0` | Transitive (`fastapi`, `pydantic`) | Backported typing interfaces used by runtime dependencies; NFR-1, FR-2, FR-13. | PSF-2.0 | Foundation plan approval |
 | `typing-inspection` | `0.4.5` | Transitive (`fastapi`, `pydantic`) | Runtime typing introspection used by validation dependencies; FR-2. | MIT | Foundation plan approval |
 | `uvicorn` | `0.58.0` | Direct | Run the ASGI service; FR-13. | BSD-3-Clause | Foundation plan approval |
+| `zstandard` | `0.26.0` | Direct | Stream-decompress the external GRID `.jsonl.zst` feeds without loading the complete corpus; FR-31. | BSD-3-Clause | User-approved 2026-12-24 |
 
 ## Development dependencies
 
@@ -34,3 +35,10 @@ Direct test and quality tools are pinned in `requirements-dev.in`; `requirements
 - Runtime command: `.\.venv\Scripts\pip-audit.exe -r requirements.txt` — exit 0, `No known vulnerabilities found`.
 - Development command: `.\.venv\Scripts\pip-audit.exe -r requirements-dev.txt` — exit 0, `No known vulnerabilities found`.
 - These results apply to the exact lock files above on the scan date; re-scan after dependency changes. They are not a claim that the complete NFR-22 dependency/license/notices requirement is finished.
+
+### Updated scan after adding `zstandard==0.26.0` — 2026-12-24
+
+- Runtime: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements.txt'` — exit 0, `No known vulnerabilities found`.
+- Development: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements-dev.txt'` — exit 0, `No known vulnerabilities found`.
+- Upstream evidence: [0.26.0 release notes](https://python-zstandard.readthedocs.io/en/0.26.0/news.html) state Python 3.11+ support and bundled zstd 1.6.0; [upstream license](https://github.com/indygreg/python-zstandard/blob/0.26.0/LICENSE) is BSD-3-Clause. The linked upstream notes put bundled zstd outside CVE-2026-124851's affected 1.5.1–1.5.7 range.
+- This scan is for the exact updated lock files, not a claim that NFR-22's complete notices-generation requirement is finished.

@@ -2,18 +2,21 @@
 
 2. Document 1 — C9 RetakeLab v2 (Category 1: VAL/GC)
 2.1 Scope elevation
-v1 MVP: single-bucket retake probability + threshold solver + eco rule + card export.
-v2 enterprise: a versioned data pipeline with integrity guarantees, a FastAPI service with typed contracts, a model registry with lifecycle, an RBAC-lite workspace with an audit trail, a caching layer with performance budgets, and a reproducible offline bundle.
+Historical v1 MVP: single-bucket retake probability + threshold solver + eco rule + card export.
+Approved product direction (2026-12-24): evidence-backed competitive intelligence across all permitted VALORANT competitions in the official Sky's The Limit 2026 GRID starter dataset. Cloud9 is one selectable team, not the application's scope.
+V2 enterprise: a versioned data pipeline with integrity guarantees, a FastAPI service with typed contracts, a model registry with lifecycle, an RBAC-lite workspace with an audit trail, a caching layer with performance budgets, and a reproducible offline bundle.
 
-2.2 Non-goals (unchanged, still enforced)
-Draft tools · pre-plant placement heatmaps · live in-game tracking · VOD/CV analysis · player ratings · full-round win probability · generic scouting database UI · deep learning · runtime retraining.
+2.2 Non-goals (preserved where not superseded by this scope update)
+Draft tools · pre-plant placement heatmaps · live in-game tracking · VOD/CV analysis · full-round win probability · generic scouting unrelated to the specified VALORANT competition intelligence · deep learning · runtime retraining.
 
 2.3 Data layer (new)
 ID	Requirement	Acceptance	Tier
-FR-1	Dataset registry	data/registry.json lists datasets with the NFR-6 header block. Loader verifies sha256 and schema_version; FixtureAdapter and GridAdapter both go through the registry.	CORE
+FR-1	Dataset registry	`data/registry.json` lists code-owned fixture `Dataset` records with the NFR-6 header block. The `GridAdapter` discovers raw per-series inputs through `val/series.csv` and verifies file hashes/status through the local SQLite `grid_series_registry`; normalized `Dataset` outputs created later must satisfy NFR-6. All GRID-derived state is local-only, never Git.	CORE
 FR-2	Schema validation	RoundRecord pydantic model with extra="forbid". Invalid fixture row → DataIntegrityError with row index and field, not a silent skip.	CORE
-FR-3	Incremental ingest CLI	python -m src.cli ingest --source fixture --dataset-id X validates, hashes, writes registry entry, emits audit line. Idempotent: re-ingest of identical content is a no-op.	CORE
+FR-3	Incremental ingest CLI	`python -m src.cli ingest --source fixture --dataset-id X` validates, hashes, registers, and audits a fixture. `ingest --source grid` processes every series dynamically from the configured index, keys status by GRID `series_id`, and uses per-series content hashes for idempotency; `--dataset-id` applies only to fixture or later normalized datasets. Identical source content is a no-op.	CORE
 FR-4	Migration runner	migrations/0001_init.sql creates rounds, buy_records, dataset_registry, audit_log, schema_migrations. Applied on service start; re-run is idempotent.	CORE
+Registry clarification for FR-1/NFR-6/NFR-25 (approved 2026-12-24): the tracked `data/registry.json` contains only code-owned fixture `Dataset` records. Raw GRID series use the separate local SQLite `grid_series_registry`, keyed by `title='val'` and `series_id`, with compressed-source hashes and processing/exclusion state. NFR-6 dataset headers apply when normalized `Dataset` records are produced later; a raw feed SHA is not an NFR-6 dataset checksum.
+
 2.4 Core analytics (deepened from v1)
 ID	Requirement	Acceptance	Tier
 FR-5	Bucketing	(map, site, attackers_alive, defenders_alive); n < 30 → low_confidence=True; bucket stats cached with content-addressed key.	CORE
@@ -47,6 +50,36 @@ FR-26	Graceful degradation	API unreachable → banner + retry button, no crash. 
 FR-27	i18n extraction	All strings in locales/en.json behind a t() lookup.	EXT
 2.8 Drift guardrails v2 (additions to v1)
 Agent must refuse to: add a draft module, add heatmaps, add player ratings, add a model more complex than logistic regression, add runtime training, add an external IdP, add a second datastore beyond SQLite + files, add any endpoint not in FR-13, add any feature not tagged in this doc.
+
+2.9 VALORANT-wide intelligence scope (approved 2026-12-24)
+
+The product covers all permitted VALORANT competitions represented by the official Sky's The Limit 2026 GRID starter dataset, not only Cloud9. The source repository is external to this application and is selected with `STL_DATA_DIR`; the application must not copy source or derived data into Git. The user's initial inventory expectation is 857 series and 2,081 games; these are observations for the initial source snapshot, not limits or hardcoded acceptance constants.
+
+| ID | Requirement | Acceptance | Tier |
+|---|---|---|---|
+| NFR-25 | Licensed source isolation | Read the starter repository from `STL_DATA_DIR`; never commit original/decompressed feeds, copied metadata, derived datasets, GRID-derived registry state, or caches. The tracked registry may contain only code-owned fixture entries; GRID-derived state is local-only under ignored runtime storage. Synthetic test data is explicitly marked and contains no copied GRID records. All use remains subject to the upstream license. | CORE |
+| FR-28 | Dynamic series discovery | Treat `val/series.csv` as the authoritative index. Discover every row dynamically, resolve its feed and optional ability supplement from the row, preserve its GRID `series_id`, and discover new rows without code changes. Do not hardcode series IDs or filter to Cloud9. Record initial inventory counts for visibility only; never use them as limits. | CORE |
+| FR-29 | Metadata identity resolution | Use available `meta/` tables to resolve teams, players, tournaments, maps, and agents while preserving GRID IDs. Competition, region, stage, season, patch, and side dimensions are exposed only when supported by source metadata/events; unavailable dimensions are explicit, never inferred. | CORE |
+| FR-30 | Eligibility and completeness | Consult `meta/games.csv` `session_valid` for result eligibility; track series/game/session completeness and exclusion reasons. Invalid or incomplete sessions do not contribute to result metrics. Missing values remain distinct from zero, and no invalid record is silently discarded. | CORE |
+| FR-31 | Streaming source ingestion | Stream each compressed event feed and optional supplement from `STL_DATA_DIR`; process bounded records/sessions rather than loading or materializing the full uncompressed corpus. Validate paths remain within the configured source root and verify content before use. | CORE |
+| FR-32 | Event reconstruction | Process each feed session independently, respect per-session sequence resets, merge partial state correctly, and handle explicit reversals and rolled-back games. Missing fields in partial state are not deletions. Unresolvable or incomplete state is excluded with a recorded reason, not guessed. | CORE |
+| FR-33 | Feature availability and provenance | Maintain a field-to-feature mapping for every emitted metric, including eligibility rules and numerator/denominator. Every metric carries its support `n` and source dataset/series/game/session/event provenance. Unsupported or missing fields are not replaced with zero or estimated values. | CORE |
+| FR-34 | Competition segmentation | Support filters for event/competition, tournament, region, stage, season, team, player, series, map, agent, patch, and attack/defense side where source data supports them. Filters preserve context and stable GRID IDs; unsupported dimensions are reported as unavailable. | CORE |
+| FR-35 | Team and round intelligence | Calculate team win/map results, attack/defense performance, round conversion, pistol-round performance, and economy/eco performance only when source fields support a documented formula and eligible denominator. Every result shows `n` and provenance; missing inputs remain unavailable. | CORE |
+| FR-36 | Player and agent intelligence | Calculate kills, deaths, assists, agent selection/performance, and plant/defuse metrics only where the source provides the required events and identities. Every metric has a documented definition, support `n`, and provenance; unsupported metrics are not emitted as zero. | CORE |
+| FR-37 | Ability intelligence | Ingest the optional VALORANT ability supplement and join only by `grid_event_id` to the corresponding GRID event ID. Report ability selection, frequency, timing, cast location, aim, and velocity only where source fields exist; preserve unmatched/missing counts and do not infer landing locations. | CORE |
+| FR-38 | Contextual benchmarks | Provide team-to-team, player-to-player, and competition benchmarks with comparison context and sample size visible for each side. Small samples are not described as established patterns; comparisons do not imply causation. | CORE |
+| FR-39 | Evidence-backed coaching | Each recommendation includes the weakness/opportunity, supporting source evidence, team/player/competition context, `n`, confidence/evidence quality, an action, and a measurable outcome. Recommendations are correlational, not causal. Evidence with `n < 30` is explicitly low-confidence; other metric-specific thresholds require approval before use. | CORE |
+| FR-40 | Competition-wide exploration | Users can start with any permitted competition and browse competitions, regions, events, teams, players, series, maps, and cross-competition benchmarks. Cloud9 is one selectable team, never a default data restriction. | CORE |
+| FR-41 | Incremental ingestion and cache | Re-ingesting unchanged source content is a no-op; changed series are identified by content hash and refreshed without duplicating records. Any cache is content-addressed, local-only, invalidated on source changes, and covered by repeatability tests. | CORE |
+
+Eligibility interpretation: `grid_series_registry.ingest_status` describes the raw event-feed ingestion state; `grid_game_sessions.eligible` describes the `session_valid`/`finished` result eligibility. A missing event feed does not rewrite a metadata-eligible game session as invalid. No metric may aggregate a session until its source fields and denominator are supported by the relevant metric requirement.
+
+Data-derived integration tests use the external `STL_DATA_DIR` source only when it is available and permitted. Committed representative fixtures must be synthetic, visibly labeled, and use fictional identities; never copy upstream rows or metadata into tests. Before implementing a metric, document its exact source fields, definition, denominator, eligibility, and missing-data behavior. The starter repository's `AGENTS.md` is authoritative for safe feed inspection and streaming; do not decompress the full corpus.
+
+API scope stop: FR-40's competition-wide exploration needs service contracts for competitions, teams, players, series, maps, and benchmarks, but the current FR-13 route allowlist does not include those resources. Do not add or expose new routes until FR-13 is amended with an explicitly approved route list; until then FR-40's service-backed exploration remains blocked.
+
+Registry/CLI interpretation (approved 2026-12-24): `ingest --source grid` processes all index rows and uses GRID `series_id` as the raw-source key; `--dataset-id` remains for fixtures and future normalized datasets. The SQLite `grid_series_registry` verifies raw per-series content hashes/status. NFR-6 applies to normalized `Dataset` records when they are created after Core reconstruction; raw feed hashes are not represented as NFR-6 headers.
 
 ---
 
@@ -107,20 +140,24 @@ security	pip-audit / dotnet vulnerable, bandit / analyzers, gitleaks
 package	Docker build + offline bundle / single-file publish
 offline-smoke	run the packaged artifact with networking disabled, --smoke / make demo
 6. Sequencing, risk, and what to demo
-6.1 Build order (per project)
-Foundation: NFR-1, 2, 3, 5, 6, 7 + FR data layer + migrations. Gate: service starts, /readyz green, checksum enforced.
+6.1 Build order (updated for the approved VALORANT-wide scope)
+Foundation: NFR-1, 2, 3, 5, 6, 7, 25; FR-1–4 and FR-28–31 (external source configuration, full series discovery, metadata identity, eligibility, streaming ingest, incremental refresh, migrations). Gate: source root is validated; every index row is discovered without hardcoded counts/IDs; raw per-series source hashes/status and invalid/incomplete sessions are recorded locally; fixture/normalized `Dataset` NFR-6 headers are verified without pretending raw feeds are normalized datasets. The upstream dataset itself is not copied into Git. Per owner approval on 2026-12-23, Foundation `/readyz` readiness covers configuration, migrations, and the verified fixture/normalized dataset; the model check remains explicitly `not_implemented` until FR-7/8. Do not claim model readiness early.
 
-Core: the deepened analytics FRs + property/determinism tests. Gate: determinism 100×, coverage ≥ 80%.
+Core reconstruction and features: FR-32–33. Gate: multi-session ordering, partial-state merge, reversals, rollback, missing-vs-zero, and source provenance are covered by offline synthetic tests and permitted external-source checks.
 
-Service & contract: FastAPI/Rider host, OpenAPI, error envelope, tracing, health/metrics. Gate: contract test, load test within p95 budget.
+Core analytics and model registry: existing FR-5–11 plus FR-34–37. Gate: only verified source-supported metrics are produced with denominators, `n`, context, and provenance; determinism 100× and `src/core` coverage ≥ 80%.
 
-Artifacts & audit: NFR-14 provenance block, hash-chained audit, audit verify. Gate: golden-file + audit chain.
+Coaching and benchmarking: FR-38–39. Gate: every comparison/recommendation is evidence-backed, context-qualified, sample-size labeled, and non-causal; unresolved metric-specific confidence thresholds block those recommendations.
 
-UI: thin client, provenance-on-hover, a11y walkthrough, degradation. Gate: a11y checklist signed.
+Service & contract: FR-13–18 and filter contracts from FR-34/40. Gate: only approved routes, strict schemas, request tracing, and load budget tests pass.
 
-Hardening [EXT]: RBAC-lite, scheduling, import/export, i18n extraction, backup/restore, installer, telemetry.
+Artifacts & audit: NFR-14 and NFR-19; FR-20–21. Gate: complete provenance, byte-identical exports, and verified audit chain.
 
-Docs & video: ADRs, architecture, operations, methodology, 3-minute offline demo.
+UI: FR-23–26 and FR-40; NFR-11. Gate: competition-wide selection, metric provenance, keyboard/a11y walkthrough, and degradation behavior verified.
+
+Hardening [EXT]: only explicitly tagged EXT requirements after every CORE gate passes; EXT must not block CORE.
+
+Docs & video: update architecture, operations, methodology, provenance, accepted ADRs, and the offline demo only from verified implementation evidence.
 
 6.2 The three risks to manage
 Scope risk. Three enterprise projects is a lot. Mitigation: the [CORE]/[EXT] split is the contract — do not let [EXT] block a gate, and do not let [CORE] grow. If time runs short, cut [EXT] features entirely rather than half-build them; a clean repo with fewer features beats a half-wired enterprise facade.

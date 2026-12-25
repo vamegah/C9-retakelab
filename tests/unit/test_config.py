@@ -23,6 +23,11 @@ def no_default_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
 
 
+@pytest.fixture(autouse=True)
+def clear_external_data_root(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("STL_DATA_DIR", raising=False)
+
+
 def test_defaults_apply_when_no_other_layer_sets_a_value(no_default_file: None) -> None:
     settings = load_settings()
 
@@ -31,7 +36,7 @@ def test_defaults_apply_when_no_other_layer_sets_a_value(no_default_file: None) 
     assert settings.database_path == Path("var/retakelab.db")
     assert settings.log_level == "INFO"
     assert (settings.host, settings.port) == ("127.0.0.1", 8000)
-    assert settings.grid_api_key is None
+    assert settings.stl_data_dir is None
 
 
 def test_yaml_overrides_defaults(tmp_path: Path) -> None:
@@ -41,6 +46,14 @@ def test_yaml_overrides_defaults(tmp_path: Path) -> None:
 
     assert (settings.port, settings.log_level) == (9001, "DEBUG")
     assert settings.host == "127.0.0.1"
+
+
+def test_stl_data_dir_can_be_configured_in_yaml(tmp_path: Path) -> None:
+    source_root = tmp_path / "starter-repo"
+    source_root.mkdir()
+    config = _yaml(tmp_path, f"stl_data_dir: {source_root.as_posix()}\n")
+
+    assert load_settings(config_file=config).stl_data_dir == source_root
 
 
 def test_environment_overrides_yaml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -73,6 +86,27 @@ def test_cli_flags_that_were_not_given_do_not_mask_lower_layers(tmp_path: Path) 
     settings = load_settings({"port": None, "log_level": None}, config_file=config)
 
     assert settings.port == 9001
+
+
+def test_stl_data_dir_environment_overrides_yaml(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    yaml_root = tmp_path / "yaml-source"
+    env_root = tmp_path / "env-source"
+    config = _yaml(tmp_path, f"stl_data_dir: {yaml_root.as_posix()}\n")
+    monkeypatch.setenv("STL_DATA_DIR", str(env_root))
+
+    assert load_settings(config_file=config).stl_data_dir == env_root
+
+
+def test_stl_data_dir_cli_override_wins_over_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_root = tmp_path / "env-source"
+    cli_root = tmp_path / "cli-source"
+    monkeypatch.setenv("STL_DATA_DIR", str(env_root))
+
+    assert load_settings({"stl_data_dir": cli_root}).stl_data_dir == cli_root
 
 
 def test_explicit_config_argument_beats_the_config_file_variable(
@@ -186,44 +220,56 @@ def test_malformed_config_file_is_an_error(tmp_path: Path, text: str, expected: 
     assert str(caught.value).startswith("config_file: ")
 
 
-def test_grid_source_without_the_required_secret_fails_startup_validation(
+def test_grid_source_without_data_root_fails_startup_validation(
     no_default_file: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with pytest.raises(ConfigError, match="^grid_api_key: .*required secret is missing"):
+    monkeypatch.delenv("STL_DATA_DIR", raising=False)
+    with pytest.raises(ConfigError, match="^stl_data_dir: Value error, STL_DATA_DIR is required"):
         load_settings({"source": "grid"})
 
-    monkeypatch.setenv("C9_SOURCE", "grid")
-    monkeypatch.setenv("C9_GRID_API_KEY", "")
-    with pytest.raises(ConfigError, match="^grid_api_key: .*required secret is missing"):
-        load_settings()
 
-
-def test_secret_is_accepted_from_the_environment_and_never_rendered(
-    no_default_file: None, monkeypatch: pytest.MonkeyPatch
+def test_grid_source_accepts_the_external_root_from_environment(
+    no_default_file: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("C9_GRID_API_KEY", "test-only-not-a-real-key")
+    monkeypatch.setenv("STL_DATA_DIR", str(tmp_path))
 
-    settings = load_settings({"source": "grid"})
-
-    assert settings.grid_api_key is not None
-    assert settings.grid_api_key.get_secret_value() == "test-only-not-a-real-key"
-    for rendered in (repr(settings), str(settings), str(settings.model_dump())):
-        assert "test-only-not-a-real-key" not in rendered
-    assert "test-only-not-a-real-key" not in settings.model_dump_json()
+    assert load_settings({"source": "grid"}).stl_data_dir == tmp_path
 
 
-def test_fixture_source_does_not_require_the_secret(no_default_file: None) -> None:
-    assert load_settings({"source": "fixture"}).grid_api_key is None
+def test_grid_raw_ingest_does_not_accept_a_dataset_id_override(
+    no_default_file: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("STL_DATA_DIR", str(tmp_path))
+
+    with pytest.raises(ConfigError, match="dataset_id: Value error, dataset_id applies only"):
+        load_settings({"source": "grid", "dataset_id": "custom-snapshot"})
 
 
-def test_secret_in_the_config_file_is_refused(tmp_path: Path) -> None:
+def test_grid_source_rejects_a_non_directory_root(
+    no_default_file: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_file = tmp_path / "not-a-directory"
+    source_file.write_text("", encoding="utf-8")
+    monkeypatch.setenv("STL_DATA_DIR", str(source_file))
+
+    with pytest.raises(
+        ConfigError, match="^stl_data_dir: Value error, must be an existing directory"
+    ):
+        load_settings({"source": "grid"})
+
+
+def test_fixture_source_does_not_require_an_external_root(no_default_file: None) -> None:
+    assert load_settings({"source": "fixture"}).stl_data_dir is None
+
+
+def test_legacy_grid_api_key_is_rejected_and_not_echoed(tmp_path: Path) -> None:
     config = _yaml(tmp_path, "source: grid\ngrid_api_key: test-only-not-a-real-key\n")
 
-    with pytest.raises(ConfigError, match="^grid_api_key: secrets must not be stored in") as c:
+    with pytest.raises(ConfigError) as caught:
         load_settings(config_file=config)
 
-    assert "C9_GRID_API_KEY" in c.value.remediation
-    assert "test-only-not-a-real-key" not in str(c.value)
+    assert "grid_api_key: Extra inputs are not permitted" in str(caught.value)
+    assert "test-only-not-a-real-key" not in str(caught.value)
 
 
 def test_unrelated_c9_variables_are_ignored(
@@ -247,13 +293,15 @@ def test_repository_config_file_is_valid_and_documents_every_default() -> None:
     keys = set(re.findall(r"^([a-z_]+):", text, flags=re.MULTILINE))
 
     assert documented.model_dump() == Settings().model_dump()
-    assert keys == set(Settings.model_fields) - {"grid_api_key"}
+    assert keys == set(Settings.model_fields)
 
 
 def test_env_example_lists_every_key_and_contains_no_secret_value() -> None:
     text = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
-    entries = dict(re.findall(r"^(C9_[A-Z0-9_]+)=(.*)$", text, flags=re.MULTILINE))
-    expected = {f"C9_{name.upper()}" for name in Settings.model_fields} | {CONFIG_FILE_ENV}
+    entries = dict(re.findall(r"^([A-Z0-9_]+)=(.*)$", text, flags=re.MULTILINE))
+    expected = {
+        f"C9_{name.upper()}" for name in Settings.model_fields if name != "stl_data_dir"
+    } | {"STL_DATA_DIR", CONFIG_FILE_ENV}
 
     assert set(entries) == expected
-    assert entries["C9_GRID_API_KEY"].strip() == ""
+    assert entries["STL_DATA_DIR"] == "C:/path/to/stl-hackathon-2026-grid-starter"

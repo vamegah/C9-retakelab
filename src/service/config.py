@@ -1,8 +1,9 @@
 """Layered, validated configuration (NFR-1, NFR-2).
 
 Precedence, lowest to highest: field defaults, the YAML file
-(``config/app.yaml``), ``C9_*`` environment variables, CLI flags. Any invalid
-value raises ``ConfigError`` with a ``field: reason`` message.
+(``config/app.yaml``), ``C9_*`` environment variables plus the explicit
+``STL_DATA_DIR`` source path, CLI flags. Any invalid value raises ``ConfigError``
+with a ``field: reason`` message.
 """
 
 import os
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 import yaml
-from pydantic import Field, SecretStr, ValidationInfo, field_validator
+from pydantic import AliasChoices, Field, ValidationInfo, field_validator
 from pydantic import ValidationError as PydanticValidationError
 from pydantic_settings import (
     BaseSettings,
@@ -25,15 +26,28 @@ from src.core.records import Identifier
 
 ENV_PREFIX: Final = "C9_"
 CONFIG_FILE_ENV: Final = "C9_CONFIG_FILE"
+STL_DATA_DIR_ENV: Final = "STL_DATA_DIR"
 DEFAULT_CONFIG_FILE: Final = Path("config/app.yaml")
-SECRET_FIELDS: Final = frozenset({"grid_api_key"})
+DEFAULT_DATASET_ID: Final = "retakelab-synthetic-v1"
+SECRET_FIELDS: Final[frozenset[str]] = frozenset()
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix=ENV_PREFIX, extra="forbid", frozen=True)
+    model_config = SettingsConfigDict(
+        env_prefix=ENV_PREFIX,
+        extra="forbid",
+        frozen=True,
+        loc_by_alias=False,
+        populate_by_name=True,
+    )
 
     source: Literal["fixture", "grid"] = "fixture"
-    dataset_id: Identifier = "retakelab-synthetic-v1"
+    dataset_id: Identifier = DEFAULT_DATASET_ID
+    stl_data_dir: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices(STL_DATA_DIR_ENV, "stl_data_dir"),
+        validate_default=True,
+    )
     fixture_path: Path = Path("data/fixtures/rounds_sample.json")
     registry_path: Path = Path("data/registry.json")
     database_path: Path = Path("var/retakelab.db")
@@ -44,15 +58,40 @@ class Settings(BaseSettings):
     log_backup_count: int = Field(default=5, ge=1, le=100)
     host: str = Field(default="127.0.0.1", min_length=1)
     port: int = Field(default=8000, ge=1, le=65535)
-    grid_api_key: SecretStr | None = Field(default=None, validate_default=True)
 
-    @field_validator("grid_api_key")
+    @field_validator("stl_data_dir", mode="before")
     @classmethod
-    def _secret_required_for_grid(
-        cls, value: SecretStr | None, info: ValidationInfo
-    ) -> SecretStr | None:
-        if info.data.get("source") == "grid" and (value is None or not value.get_secret_value()):
-            raise ValueError("required secret is missing; it must be set when source is 'grid'")
+    def _empty_source_root_is_unset(cls, value: Any) -> Any:
+        if value == "":
+            return None
+        return value
+
+    @field_validator("stl_data_dir")
+    @classmethod
+    def _source_root_required_for_grid(
+        cls, value: Path | None, info: ValidationInfo
+    ) -> Path | None:
+        if info.data.get("source") == "grid":
+            if value is None:
+                raise ValueError("STL_DATA_DIR is required when source is 'grid'")
+            if not value.is_dir():
+                raise ValueError("must be an existing directory")
+        return value
+
+    @field_validator("dataset_id")
+    @classmethod
+    def _dataset_id_only_for_fixture_or_normalized_data(
+        cls, value: str, info: ValidationInfo
+    ) -> str:
+        if info.data.get("source") == "grid" and value != DEFAULT_DATASET_ID:
+            raise ValueError("dataset_id applies only to fixture or normalized Dataset records")
+        return value
+
+    @field_validator("dataset_id")
+    @classmethod
+    def _dataset_id_only_for_normalized_data(cls, value: str, info: ValidationInfo) -> str:
+        if info.data.get("source") == "grid" and value != DEFAULT_DATASET_ID:
+            raise ValueError("dataset_id applies only to fixture or normalized Dataset records")
         return value
 
 

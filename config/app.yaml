@@ -10,12 +10,13 @@
 # Relative paths are resolved from the working directory (the repository root).
 # Secrets do not belong in this file; set them in the environment (NFR-2).
 
-# Data source used by `ingest`: fixture | grid. `grid` requires C9_GRID_API_KEY
-# and stays disabled until the GRID contract is verified (ADR-0001).
+# Data source used by `ingest`: fixture | grid. GRID data is read from the
+# external starter repository through STL_DATA_DIR; live API access is not used.
 source: fixture
 
 # Dataset that `ingest` registers and that the service verifies and serves.
 dataset_id: retakelab-synthetic-v1
+stl_data_dir: null
 
 # Bundled fixture, dataset registry, SQLite database, and SQL migrations.
 fixture_path: data/fixtures/rounds_sample.json

@@ -6,7 +6,7 @@ This runbook covers the Foundation implementation only. It does not describe or 
 
 From the repository root, use Python 3.11 or newer. Install the pinned runtime set into a virtual environment (`requirements.txt`); use `requirements-dev.txt` only when running tests and quality tools. Do not install dependencies globally for project work.
 
-Configuration precedence is defaults → `config/app.yaml` (or `--config` / `C9_CONFIG_FILE`) → `C9_*` process environment → CLI flags. Relative paths resolve from the working directory. Unknown keys and invalid values stop startup with a field-level `ConfigError`. `.env.example` documents variable names but is not loaded automatically. Never commit `.env` or put secrets in YAML.
+Configuration precedence is defaults → `config/app.yaml` (or `--config` / `C9_CONFIG_FILE`) → `C9_*` process environment plus the explicit `STL_DATA_DIR` path → CLI flags. Relative paths resolve from the working directory. Unknown keys and invalid values stop startup with a field-level `ConfigError`. `.env.example` documents variable names but is not loaded automatically. Never commit `.env` or put secrets in YAML.
 
 The default configuration binds to `127.0.0.1:8000`, reads `data/fixtures/rounds_sample.json`, uses `data/registry.json`, stores SQLite state at `var/retakelab.db`, and writes logs to `var/log/retakelab.jsonl`. The default log file rotates at 1 MiB and retains five backups. `var/` is ignored by Git.
 
@@ -21,9 +21,13 @@ python -m src.cli serve
 
 The fixture ingest is offline. It validates the schema and checksum, writes the SQLite dataset and audit entry, and registers the header. Repeating identical ingest is a no-op. The fixture and registry JSON are repository files; review changes to them before committing. The SQLite database and logs are local runtime state.
 
-The server applies migrations and verifies the configured dataset before serving. `GET /readyz` is the only route and returns `200` for a verified Foundation dataset. It returns `503` with `C9-DATA-001` when dataset integrity fails. The response reports the model check as `not_implemented`; a ready response is not evidence that predictions or analytics are available. Stop the foreground server with `Ctrl+C`.
+The server applies migrations `0001` and `0002` and verifies the configured fixture dataset before serving. `GET /readyz` is the only route and returns `200` for a verified Foundation dataset. It returns `503` with `C9-DATA-001` when dataset integrity fails. The response reports the model check as `not_implemented`; a ready response is not evidence that predictions or analytics are available. Stop the foreground server with `Ctrl+C`.
 
-The service has no authentication. Keep the default loopback bind and do not expose it to an untrusted network. GRID access remains disabled even when credentials are set; the adapter refuses all calls until its official contract is verified and approved.
+## GRID starter source
+
+Keep the official starter repository outside this application repository and set `STL_DATA_DIR` to its root. `ingest --source grid` discovers all rows in `val/series.csv`, streams feed/supplement records, computes compressed-file hashes, records metadata session eligibility/reasons, and writes status plus audit rows to local SQLite. Synthetic all-series ingest tests passed, but the configured sparse checkout contains no compressed feeds, so no real-feed decode or full-corpus ingest is verified. `--dataset-id` is not used for raw GRID series; GRID state is keyed by each `series_id`. No GRID API key is used. Do not copy source feeds, metadata rows, derived datasets, or caches into Git; retain source use and local storage only within the upstream license.
+
+The service has no authentication. Keep the default loopback bind and do not expose it to an untrusted network. The live GRID API is not part of the current source direction. `GridAdapter.list_series` dynamically reads the local index; round reconstruction and economy retrieval remain unimplemented pending later Core work.
 
 ## Logs and diagnostics
 
