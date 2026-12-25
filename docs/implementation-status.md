@@ -109,7 +109,7 @@ No EXT functionality has been implemented. `NFR-12`, `NFR-20`, `NFR-23`, `FR-12`
 
 - Prior final regression command `& '.\.venv\Scripts\python.exe' '-m' 'pytest' '-q' '-p' 'no:cacheprovider' '-W' 'error::ResourceWarning' '--cov=src/core' '--cov-fail-under=80'`: **375 passed in 15.21s**, 0 failures, 99.43% `src/core` line coverage (278 statements).
 - Sparse-source command `& '.\.venv\Scripts\python.exe' '-m' 'src.cli' 'ingest' '--source' 'grid'` exited 0 with process-configured `STL_DATA_DIR` and SQLite at `var/grid_ingest_validation.db`. SQLite counts: 857 series (857 excluded for missing event feed, 0 ingested, 0 failed), 2,081 game sessions (1,983 eligible, 98 excluded), and 1,713 audit rows; no event payload was read. The local checkout revision was not verified.
-- Final `git diff --check` exited 0 with no whitespace errors; Git emitted only LF-to-CRLF conversion warnings for modified text files.
+- Final `git diff --check origin/main...HEAD` reports one added blank line at EOF in `.env.example`; other changed lines have no whitespace errors. Git also emits expected LF-to-CRLF conversion warnings.
 
 - Offline suite with `STL_DATA_DIR` unset: **372 passed, 3 skipped in 17.55s**, 99.43% `src/core` coverage (278 statements); the three skips are source-dependent integration checks.
 - Configured source-streaming command `& '.\.venv\Scripts\python.exe' '-m' 'pytest' '-q' '-p' 'no:cacheprovider' 'tests/integration/test_source_streaming.py'`: **1 failed in 3.74s** because the current `STL_DATA_DIR` checkout has no referenced event feeds; no decoder code ran.
