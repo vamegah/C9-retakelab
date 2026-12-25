@@ -10,7 +10,7 @@ sessionId: session-261223-155953-ahmd
 - Source repository: `https://github.com/cloud9esports/stl-hackathon-2026-grid-starter`, reviewed at commit `af2355877299e99b27e247951415e6fb5a40fc82`. The application source path is `STL_DATA_DIR`; no live API key or API call is part of this direction.
 - New requirement IDs are NFR-25 and FR-28–FR-41 in `docs/requirements/project-v2.md`. The tracked registry remains fixture-only; all GRID-derived state and caches stay in ignored local runtime storage.
 - Current CORE phase remains Foundation, expanded to include source isolation, dynamic series discovery, metadata resolution, eligibility/completeness, streaming ingestion, and incremental refresh. Do not begin reconstruction/analytics until Foundation passes.
-- The external checkout at `af2355877299e99b27e247951415e6fb5a40fc82` was used for FR-28–30 integration checks; the complete index and all six metadata tables were parsed. Its sparse checkout has zero compressed event feeds, so no real event record was streamed. Exact index/game counts were not recorded; the user's 857-series/2,081-game expectations are not hardcoded limits.
+- Official repository documentation was reviewed at commit `af2355877299e99b27e247951415e6fb5a40fc82`; the process-configured `STL_DATA_DIR` origin/revision was not inspected. Its sparse source path contains the complete index and six metadata tables but zero compressed event feeds, so no real event record was streamed. The all-series run counted 857 rows and 2,081 game sessions without hardcoding either count.
 
 ### Historical discovery outcome (before Foundation implementation)
 

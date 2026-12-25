@@ -11,7 +11,7 @@ The requirements authority remains `docs/requirements/00-shared-contract.md` →
 | ID / tier | Implementation → tests / evidence | Status |
 |---|---|---|
 | NFR-1 [CORE] | `src/service/config.py`; `tests/unit/test_config.py` covers defaults → YAML → environment → CLI, invalid fields, and validated `STL_DATA_DIR` configuration. | PASS for configuration behavior |
-| NFR-2 [CORE] | `.env.example`, validated `C9_*` settings and `STL_DATA_DIR`, and `tests/unit/test_config.py` cover environment documentation and secret handling; prior CI run `51608812483` passed Gitleaks, but this working diff has not been scanned by Gitleaks. The obsolete `C9_GRID_API_KEY` setting has been removed. | PARTIAL — config passes; current secret scan pending |
+| NFR-2 [CORE] | `.env.example`, validated `C9_*` settings and `STL_DATA_DIR`, and `tests/unit/test_config.py` cover environment documentation and secret handling; PR #3 security/Gitleaks checks passed on head `111ea9e`. The obsolete `C9_GRID_API_KEY` setting has been removed. | PASS for current config/security scan |
 | NFR-3 [CORE] | `src/service/logging_config.py`; `tests/unit/test_logging.py` covers JSON fields, levels, rotation, redaction, and one-line output; `tests/integration/test_service.py::test_request_id_is_server_generated_and_included_in_request_log` verifies request context. | PASS |
 | NFR-5 [CORE] | `src/core/errors.py`, `src/service/app.py`; `tests/unit/test_errors.py` and `tests/integration/test_service.py` cover stable codes, the four-field envelope, and standard HTTP statuses: 404, 422, 500, and 503. `C9-MODEL-002` and `C9-RATE-004` remain reserved. | PASS |
 | NFR-6 [CORE] | `src/core/datasets.py`, `src/adapter/registry.py`, `data/registry.json`; tests cover fixture schema/checksum/registry verification and corruption refusal. Per approved scope, raw GRID series use their separate local source registry; normalized GRID `Dataset` headers are not produced until later reconstruction. | PASS for fixture; normalized GRID dataset pending |
@@ -23,7 +23,7 @@ The requirements authority remains `docs/requirements/00-shared-contract.md` →
 
 ## VALORANT-wide scope update traceability
 
-These requirements were added to `docs/requirements/project-v2.md` on 2026-12-24. Proposed test paths are not present or run unless stated. Integration checks used the process-configured `STL_DATA_DIR`; its Git origin/revision was not inspected. The official repository documentation was reviewed at commit `af2355877299e99b27e247951415e6fb5a40fc82`.
+These requirements were added to `docs/requirements/project-v2.md` on 2026-12-24. Proposed test paths are not present or run unless stated. Integration checks used the process-configured `STL_DATA_DIR`; its Git origin/revision was not inspected. Official repository documentation was reviewed at commit `af2355877299e99b27e247951415e6fb5a40fc82`.
 
 | ID [CORE] | Planned implementation → tests / evidence | Status |
 |---|---|---|
@@ -58,7 +58,7 @@ These requirements were added to `docs/requirements/project-v2.md` on 2026-12-24
 | NFR-14 | No exports or provenance module; `scripts/check_provenance.py` remains intentionally unimplemented. Golden/contract export tests are absent. | BLOCKED |
 | NFR-15 | Foundation suites and property tests run; the latest full suite measured 99.43% `src/core` line coverage (278 statements). Contract/golden/load suites and complete pyramid enforcement remain absent. | BLOCKED — partial coverage evidence |
 | NFR-16 | `Makefile` and `.github/workflows/ci.yml` configure Ruff and strict mypy. Both checks passed locally and in CI. | PASS |
-| NFR-17 | The prior Foundation PR's CI OS/Python matrix and quality/security jobs passed; this uncommitted branch has not run CI. `release.yml` is still a placeholder; release tagging/build/upload are absent. | BLOCKED — current CI/release evidence pending |
+| NFR-17 | PR #3 CI passed on head `111ea9e` for Ubuntu/Windows × Python 3.11/3.12 and security jobs. `release.yml` is still a placeholder; release tagging/build/upload are absent. | BLOCKED — release portion |
 | NFR-18 | README, architecture, operations, provenance notes, and accepted ADRs now describe verified Foundation behavior. Methodology, full metric-source documentation, and offline demo/video evidence remain absent. | BLOCKED — partial docs |
 | NFR-19 | `src/core/audit.py`, `src/adapter/audit.py`, `src/adapter/grid_registry.py`, and `tests/integration/test_grid_registry.py` cover hash-chained audit writes for registry/session changes in caller-owned transactions. Model/export and end-to-end session workflow coverage remains absent. | BLOCKED — partial audit scope |
 | NFR-21 | Corrupt dataset refusal is covered by `tests/integration/test_service.py`; missing-model UI/readiness behavior is not implemented. | BLOCKED — partial degradation |
@@ -99,15 +99,16 @@ No EXT functionality has been implemented. `NFR-12`, `NFR-20`, `NFR-23`, `FR-12`
 - Project lint/format commands from `Makefile` passed: Ruff check and format check over `src`, `tests`, `scripts/check_enterprise.py`, and `scripts/generate_synthetic_fixture.py`. Strict mypy passed for `src/core src/service` and the expanded `src/adapter` check.
 - Ruff check and format, `mypy --strict src/core src/service`, `scripts/check_enterprise.py --root .`, Bandit, both `pip-audit` lock scans, and `scripts/generate_synthetic_fixture.py --check` all exited 0. Both dependency audits reported no known vulnerabilities.
 - Default fixture CLI ingest exited 0 and returned status `noop`, dataset `retakelab-synthetic-v1`, 1,200 rows, `synthetic=true`.
-- GitHub Actions run `51608812483` for commit `b9a92c3`: security and all four Ubuntu/Windows × Python 3.11/3.12 quality jobs passed, including gitleaks, Bandit, dependency audits, lint, formatting, strict typing, and coverage tests. GitHub reported non-blocking Node.js 20 deprecation annotations for the configured actions.
-- `make`, local gitleaks, and actionlint are unavailable on this machine. The last Gitleaks result is from prior CI run `51608812483`, not this working diff; no current secret scan is claimed. Equivalent runnable Python checks were executed directly. `make build` has no target and no Foundation packaging equivalent; NFR-13 is pending. `scripts/check_provenance.py` was not run because no exports exist and NFR-14 is pending.
+- Prior GitHub Actions run `51608812483` for `b9a92c3` passed security and the Ubuntu/Windows × Python 3.11/3.12 quality matrix.
+- PR #3 head `111ea9e` passed both Foundation quality runs, both security runs (including Gitleaks), and GitGuardian; no failures were reported.
+- `make`, local gitleaks, and actionlint are unavailable on this machine. Equivalent runnable Python checks were executed directly. `make build` has no target and no Foundation packaging equivalent; NFR-13 is pending. `scripts/check_provenance.py` was not run because no exports exist and NFR-14 is pending.
 
 - Earlier full-suite rerun `& '.\.venv\Scripts\python.exe' '-m' 'pytest' '-q' '-p' 'no:cacheprovider' '-W' 'error::ResourceWarning' '--cov=src/core' '--cov-fail-under=80'`: **368 passed in 45.33s**, 0 failures, 99.43% measured `src/core` coverage (278 statements; threshold 80%).
 
-- Latest full-suite rerun `& '.\.venv\Scripts\python.exe' '-m' 'pytest' '-q' '-p' 'no:cacheprovider' '-W' 'error::ResourceWarning' '--cov=src/core' '--cov-fail-under=80'`: **375 passed in 41.00s**, 0 failures, 99.43% measured `src/core` coverage (278 statements; threshold 80%). The pinned-source checks ran; the full all-series ingestion command was not run.
+- Prior full-suite rerun `& '.\.venv\Scripts\python.exe' '-m' 'pytest' '-q' '-p' 'no:cacheprovider' '-W' 'error::ResourceWarning' '--cov=src/core' '--cov-fail-under=80'`: **375 passed in 41.00s**, 0 failures, 99.43% measured `src/core` coverage (278 statements; threshold 80%). It confirmed missing-feed handling; no real source feed was decoded.
 
 - Prior final regression command `& '.\.venv\Scripts\python.exe' '-m' 'pytest' '-q' '-p' 'no:cacheprovider' '-W' 'error::ResourceWarning' '--cov=src/core' '--cov-fail-under=80'`: **375 passed in 15.21s**, 0 failures, 99.43% `src/core` line coverage (278 statements).
-- Sparse-source command `& '.\.venv\Scripts\python.exe' '-m' 'src.cli' 'ingest' '--source' 'grid'` exited 0 with `STL_DATA_DIR` pinned to the external checkout and SQLite at `var/grid_ingest_validation.db`. SQLite counts: 857 series (857 excluded for missing event feed, 0 ingested, 0 failed), 2,081 game sessions (1,983 eligible, 98 excluded), and 1,713 audit rows; no event payload was read.
+- Sparse-source command `& '.\.venv\Scripts\python.exe' '-m' 'src.cli' 'ingest' '--source' 'grid'` exited 0 with process-configured `STL_DATA_DIR` and SQLite at `var/grid_ingest_validation.db`. SQLite counts: 857 series (857 excluded for missing event feed, 0 ingested, 0 failed), 2,081 game sessions (1,983 eligible, 98 excluded), and 1,713 audit rows; no event payload was read. The local checkout revision was not verified.
 - Final `git diff --check` exited 0 with no whitespace errors; Git emitted only LF-to-CRLF conversion warnings for modified text files.
 
 - Offline suite with `STL_DATA_DIR` unset: **372 passed, 3 skipped in 17.55s**, 99.43% `src/core` coverage (278 statements); the three skips are source-dependent integration checks.
