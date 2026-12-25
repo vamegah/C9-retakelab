@@ -261,3 +261,13 @@ Run final Foundation gates, inspect the complete application diff for source-dat
 - Report every Foundation requirement explicitly and do not begin Core reconstruction or analytics in this execution.
 - Final verification: 375 tests passed with 99.43% `src/core` coverage; Ruff, strict mypy, structural, Bandit, dependency, and synthetic-generator checks passed. The pinned sparse source run recorded 857 series/2,081 game sessions but has no compressed event feeds, so Foundation remains BLOCKED and no Core work started.
 - `git diff --check` reports one trailing blank line at EOF in `.env.example`; no source feed payloads or derived GRID rows are tracked in the application repository.
+
+### ✓ Step 18: Prepare complete external source checkout
+- Create a full working checkout of the pinned official starter repository outside the application repository, without decompressing feeds.
+- Configure `STL_DATA_DIR` for source validation and future IDE processes only after verifying the checkout.
+- Confirm every feed and optional supplement referenced by `val/series.csv` is present; preserve the existing sparse checkout and keep source data out of application Git.
+
+### ✓ Step 19: Re-run bounded Foundation source verification
+- Run configured-index/metadata checks and the existing one-record real-feed smoke against the complete external checkout; do not run all-series ingestion or decompress the full corpus.
+- Run the full offline suite and Foundation lint, type, structural, security, dependency, and fixture-ingest gates; inspect the application diff and Git status for source-data leakage.
+- Update Foundation traceability and acceptance evidence with exact results. If any gate or source contract fails, mark Foundation BLOCKED and stop; do not begin Core reconstruction or analytics.
