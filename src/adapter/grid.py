@@ -53,12 +53,10 @@ class GridAdapter:
         if not any(entry.series_id == series_id for entry in self._source.discover_series()):
             raise NotFoundError(f"series {series_id!r} is not in the configured GRID index")
 
-    def _reconstruction_not_configured(self) -> NoReturn:
+    def _normalized_records_not_configured(self) -> NoReturn:
         raise NotConfigured(
-            "grid source: event reconstruction is not implemented yet (FR-32)",
-            remediation=(
-                "Use fixture analytics until the approved GRID reconstruction phase is complete."
-            ),
+            "GRID-to-RoundRecord/BuyRecord projection is not implemented yet",
+            remediation=("Use the fixture adapter until normalized GRID records are available."),
         )
 
     def list_series(self, league: str, season: str) -> list[SeriesRef]:
@@ -67,8 +65,8 @@ class GridAdapter:
 
     def get_rounds(self, series_id: str) -> list[RoundRecord]:
         self._require_known_series(series_id)
-        self._reconstruction_not_configured()
+        self._normalized_records_not_configured()
 
     def get_economy(self, series_id: str) -> list[BuyRecord]:
         self._require_known_series(series_id)
-        self._reconstruction_not_configured()
+        self._normalized_records_not_configured()

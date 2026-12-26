@@ -186,7 +186,7 @@ def test_grid_adapter_reports_missing_index(tmp_path: Path) -> None:
         GridAdapter(tmp_path).list_series("any", "any")
 
 
-def test_grid_adapter_reports_missing_series_and_defers_reconstruction(
+def test_grid_adapter_reports_missing_series_and_defers_normalized_records(
     tmp_path: Path,
 ) -> None:
     _write_grid_index(tmp_path, ["TEST-SERIES-01"])
@@ -194,9 +194,9 @@ def test_grid_adapter_reports_missing_series_and_defers_reconstruction(
 
     with pytest.raises(NotFoundError, match="TEST-SERIES-99"):
         adapter.get_rounds("TEST-SERIES-99")
-    with pytest.raises(NotConfigured, match="reconstruction is not implemented"):
+    with pytest.raises(NotConfigured, match="projection is not implemented"):
         adapter.get_rounds("TEST-SERIES-01")
-    with pytest.raises(NotConfigured, match="reconstruction is not implemented"):
+    with pytest.raises(NotConfigured, match="projection is not implemented"):
         adapter.get_economy("TEST-SERIES-01")
 
 
