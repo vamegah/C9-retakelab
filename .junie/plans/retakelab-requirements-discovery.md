@@ -271,3 +271,22 @@ Run final Foundation gates, inspect the complete application diff for source-dat
 - Run configured-index/metadata checks and the existing one-record real-feed smoke against the complete external checkout; do not run all-series ingestion or decompress the full corpus.
 - Run the full offline suite and Foundation lint, type, structural, security, dependency, and fixture-ingest gates; inspect the application diff and Git status for source-data leakage.
 - Update Foundation traceability and acceptance evidence with exact results. If any gate or source contract fails, mark Foundation BLOCKED and stop; do not begin Core reconstruction or analytics.
+
+### ✓ Step 20: Run authorized full all-series GRID ingestion
+- Supersede Step 19's bounded-only restriction for this execution, as explicitly requested by the user on 2026-12-25.
+- Verify `STL_DATA_DIR` points to the pinned complete external checkout and inspect available storage, existing local database state, and the GRID CLI's all-series behavior before running.
+- Run `ingest --source grid` for every indexed VALORANT series, using bounded streaming; keep source files and GRID-derived runtime state outside application Git, and do not start reconstruction, analytics, or later phases.
+- Record the exact command and outcome in implementation status; inspect Git status and diff for source-data leakage. If prerequisites or ingestion fail, preserve evidence and leave Foundation blocked.
+
+### ✓ Step 21: Implement FR-32–33 event reconstruction and feature provenance
+- Inspect the verified event and ability feed schemas and current streaming/eligibility contracts before defining reconstruction semantics; do not infer absent fields or undocumented ordering rules.
+- Implement pure, deterministic reconstruction for independent feed sessions, partial-state merge, reversals/rollbacks, and missing-versus-zero handling, preserving source event provenance.
+- Implement only features supported by verified reconstructed fields, with eligibility, denominator, support `n`, and provenance enforced; unsupported measures remain unavailable.
+- Add offline synthetic tests for session isolation, partial states, reversals, rollbacks, missing values, and feature provenance, plus bounded checks against the pinned source where suitable.
+- Run focused tests, the full offline suite, coverage, lint, strict typing, and applicable security/structural checks; update requirement traceability and evidence. Stop before FR-34 or later phases.
+
+### ✓ Step 22: Implement FR-34 competition segmentation
+- Inspect the pinned source metadata/index and existing reconstructed records to determine which FR-34 dimensions are actually supported; preserve stable GRID IDs and do not infer unavailable dimensions.
+- Add pure, deterministic filtering for supported competition/event, tournament, region, stage, season, team, player, series, map, agent, patch, and attack/defense-side values; return explicit availability information for unsupported dimensions and retain competition context.
+- Add offline synthetic tests for supported-dimension filtering, combined filters, stable identifiers/context, and explicit unavailable-dimension behavior; do not copy source rows or identities into tests.
+- Run focused tests, the full offline suite, coverage, lint, strict typing, and applicable security/structural checks; update traceability and evidence. Stop before FR-35–37 or later phases.
