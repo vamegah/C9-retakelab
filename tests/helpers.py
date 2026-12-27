@@ -128,7 +128,11 @@ class AsgiResponse:
 
 
 async def _request(
-    app: Any, method: str, path: str, headers: dict[str, str] | None = None
+    app: Any,
+    method: str,
+    path: str,
+    headers: dict[str, str] | None = None,
+    body: bytes = b"",
 ) -> AsgiResponse:
     extra_headers = [
         (name.lower().encode("latin-1"), value.encode("latin-1"))
@@ -156,7 +160,7 @@ async def _request(
         nonlocal delivered
         if not delivered:
             delivered = True
-            return {"type": "http.request", "body": b"", "more_body": False}
+            return {"type": "http.request", "body": body, "more_body": False}
         await asyncio.Event().wait()
         raise AssertionError("unreachable")
 
@@ -219,6 +223,7 @@ async def _run(app: Any, requests: list[tuple[Any, ...]]) -> list[AsgiResponse]:
 def call_app(app: Any, *requests: tuple[Any, ...]) -> list[AsgiResponse]:
     """Run the app's lifespan, send each request in order, and shut down.
 
-    A request is ``(method, path)`` or ``(method, path, headers)``.
+    A request is ``(method, path)``, ``(method, path, headers)``, or
+    ``(method, path, headers, body)``.
     """
     return asyncio.run(_run(app, list(requests)))

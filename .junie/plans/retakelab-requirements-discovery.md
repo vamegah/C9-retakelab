@@ -126,11 +126,12 @@ The original discovery blockers below are retained where useful but updated for 
 
 1. **Foundation:** NFR-1, 2, 3, 5, 6, 7, 25; FR-1–4 and FR-28–31. Gate: validated `STL_DATA_DIR`, dynamic full-index discovery, metadata resolution, eligibility/exclusion reporting, per-series content hashes/status, streamed ingestion, fixture/normalized-dataset checksum enforcement, and no GRID-derived Git content. `/readyz` is scoped per the 2026-12-23 owner approval; its model check remains `not_implemented` until FR-7/8.
 2. **Core reconstruction and features:** FR-32–33. Gate: independent session sequencing, partial-state merge, reversals/rollbacks, missing-vs-zero, and source provenance validated with offline synthetic tests and permitted source checks.
-3. **Core analytics and model registry:** FR-5–11 and FR-34–37. Gate: only verified source-supported metrics, each with a defined denominator, `n`, context, and provenance; 100× determinism and ≥80% `src/core` coverage.
+   **Approved FR-34 exception (2026-12-25):** immediately after FR-32–33, complete only FR-34 source projection, `POST /segments/filter`, and its UI controls before FR-35–39 and before the broader service/UI work. Do not start other FR-13 or FR-23–26 work under this exception.
+3. **Core analytics and model registry:** FR-5–11 and FR-35–37. Gate: only verified source-supported metrics, each with a defined denominator, `n`, context, and provenance; 100× determinism and ≥80% `src/core` coverage.
 4. **Coaching and benchmarking:** FR-38–39. Gate: context-qualified comparisons and evidence-backed, sample-labeled, non-causal recommendations; unresolved metric-specific confidence thresholds block affected recommendations.
-5. **Service & contract:** FR-13–18 plus filter contracts from FR-34/40. Gate: exact route allowlist, strict schemas, tracing, and load budget.
+5. **Service & contract:** remaining FR-13–18 plus filter contracts from FR-40. Gate: exact route allowlist, strict schemas, tracing, and load budget; the FR-34-only route is covered by its approved exception above.
 6. **Artifacts & audit:** NFR-14, NFR-19, FR-20–21. Gate: full provenance, byte-identical exports, and verified audit chain.
-7. **UI:** FR-23–26, FR-40, NFR-11. Gate: competition-wide selection, metric provenance, accessibility, and graceful degradation.
+7. **UI:** remaining FR-23–26, FR-40, NFR-11. Gate: competition-wide selection, metric provenance, accessibility, and graceful degradation; the FR-34-only controls are covered by their approved exception above.
 8. **Hardening [EXT]:** implement only applicable, explicitly tagged EXT requirements after every CORE gate passes; EXT must not block CORE.
 9. **Docs & video:** architecture, operations, methodology, provenance, accepted ADRs, and offline demo based only on verified implementation evidence.
 
@@ -290,3 +291,20 @@ Run final Foundation gates, inspect the complete application diff for source-dat
 - Add pure, deterministic filtering for supported competition/event, tournament, region, stage, season, team, player, series, map, agent, patch, and attack/defense-side values; return explicit availability information for unsupported dimensions and retain competition context.
 - Add offline synthetic tests for supported-dimension filtering, combined filters, stable identifiers/context, and explicit unavailable-dimension behavior; do not copy source rows or identities into tests.
 - Run focused tests, the full offline suite, coverage, lint, strict typing, and applicable security/structural checks; update traceability and evidence. Stop before FR-35–37 or later phases.
+
+### ✓ Step 23: Formalize the approved FR-34 service/UI exception
+- Record the owner-approved sequencing exception: implement only FR-34 source projection, filter service contract, and UI controls before FR-35–39 and before the broader service/UI phase.
+- Amend FR-13 to allow only the purpose-limited `POST /segments/filter` route for FR-34; keep all other route additions, including FR-40 browsing, blocked pending their own approval.
+- Update the phase order and FR-34 acceptance wording; do not implement application code in this documentation slice.
+
+### ✓ Step 24: Implement FR-34 source projection and service API
+- Build source-resolved `CompetitionSegment` records only from verified metadata/reconstruction fields; preserve GRID IDs and context, with ambiguous or absent dimensions explicitly unavailable.
+- Implement strict request/response models and the approved `POST /segments/filter` endpoint; do not add any other route or begin unrelated FR-13/FR-23–26 requirements.
+- Add offline synthetic tests for source projection, endpoint contracts/errors, filter combinations, and unavailable dimensions; run focused and applicable backend gates, update traceability, and stop with the UI explicitly blocked.
+- Configured-source metadata projection covered all indexed series and metadata game sessions (20,879 segment rows, 857 series, 2,081 game sessions); no event feed was read. The full offline suite passed 423 tests with 4 source-dependent skips and 89.58% `src/core` coverage; Ruff, strict mypy, Foundation structural checks, Bandit, and both current-manifest dependency audits passed.
+
+### * Step 25: Complete the FR-34 UI controls
+- Resume only when an exact Streamlit/Pillow dependency set is available and the actual dependency audit passes; record version, purpose, license, and scan evidence before installation into `.venv`.
+- Implement a thin UI filter flow that calls FastAPI only, exposes the FR-34 dimensions and availability, and does not implement broader FR-40 exploration or analytics.
+- Add offline UI/client tests, run focused and applicable gates, update FR-34 traceability, and stop before FR-35–39. Do not ignore or suppress dependency findings to force a pass.
+- Current blocker: no Streamlit dependency was added or installed; defer this UI slice until a candidate dependency set passes the required security audit.

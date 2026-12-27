@@ -1,7 +1,7 @@
-"""FastAPI host for the Foundation phase.
+"""FastAPI host for the Foundation phase and approved FR-34 filter contract.
 
-Exposes only ``GET /readyz``. The interactive docs and ``/openapi.json`` routes
-are disabled until the phase that implements FR-13 and FR-14.
+Exposes ``GET /readyz`` and the approved ``POST /segments/filter`` route. The
+interactive docs and ``/openapi.json`` routes remain disabled until FR-14.
 """
 
 import logging
@@ -15,10 +15,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.core.errors import NotFoundError, RetakeLabError, ValidationError
+from src.adapter.segments import load_competition_segments
+from src.core.errors import NotConfigured, NotFoundError, RetakeLabError, ValidationError
+from src.core.filters import filter_competition_segments
 from src.service.config import Settings
 from src.service.logging_config import log_event
 from src.service.readiness import Readiness, evaluate_readiness
+from src.service.segments import SegmentFilterRequest, SegmentFilterResponse
 from src.service.tracing import REQUEST_ID_HEADER, RequestIdMiddleware, request_id_from_scope
 
 logger = logging.getLogger(__name__)
@@ -173,5 +176,17 @@ def create_app(settings: Settings) -> FastAPI:
             schema_version=readiness.dataset.schema_version,
             synthetic=readiness.dataset.synthetic,
         )
+
+    @app.post("/segments/filter", response_model=SegmentFilterResponse)
+    def filter_segments(payload: SegmentFilterRequest, request: Request) -> SegmentFilterResponse:
+        data_dir = settings.stl_data_dir
+        if data_dir is None:
+            raise NotConfigured(
+                "stl_data_dir: STL_DATA_DIR is required for competition filters",
+                remediation="Configure STL_DATA_DIR to the external GRID starter repository.",
+            )
+        source_segments = load_competition_segments(data_dir)
+        result = filter_competition_segments(source_segments, payload.filters)
+        return SegmentFilterResponse.from_result(result)
 
     return app
