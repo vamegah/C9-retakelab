@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The implemented Foundation uses Python/FastAPI, SQLite, and JSON. Domain records, validation, canonical hashing, audit-chain arithmetic, and FR-30 eligibility utilities live in `src/core/`; fixture, registry, SQLite, migration, and audit I/O live in `src/adapter/`; configuration, use cases, request tracing, logging, and the HTTP host live in `src/service/`. `src/cli.py` exposes `ingest` and `serve`. FR-28–31 discovery, metadata, eligibility, and bounded streaming are wired into the all-series GRID ingest path; a full external corpus ingest has not been run. Analytics, coaching, and UI are not implemented.
+The implemented Foundation uses Python/FastAPI, SQLite, and JSON. Domain records, validation, canonical hashing, audit-chain arithmetic, and FR-30 eligibility utilities live in `src/core/`; fixture, registry, SQLite, migration, and audit I/O live in `src/adapter/`; configuration, use cases, request tracing, logging, and the HTTP host live in `src/service/`. `src/cli.py` exposes `ingest` and `serve`. FR-28–31 discovery, metadata, eligibility, bounded streaming, and all-series GRID ingestion are implemented. FR-34 core filtering, source projection, and its approved filter API route are implemented; analytics, coaching, and UI controls are not.
 
 ### Implemented Foundation flow (fixture only)
 
@@ -19,7 +19,7 @@ flowchart LR
     L --> S
 ```
 
-### Target VALORANT-wide flow (not implemented)
+### Target VALORANT-wide flow (partially implemented)
 
 ```mermaid
 flowchart LR
@@ -37,13 +37,15 @@ flowchart LR
 
 The full uncompressed dataset must never be loaded into memory or copied into this repository. All source-derived registry state and caches remain local-only.
 
+For FR-34, `src/adapter/segments.py` projects `series.csv` and metadata into source-backed context rows, and `POST /segments/filter` applies the pure filter contract. It does not read or reconstruct event feeds, calculate analytics, or provide general FR-40 browsing. The Streamlit filter UI remains pending a security-reviewed dependency set.
+
 ## Data flows and boundaries
 
 - `ingest` reads the configured fixture, parses strict Pydantic records, verifies row relationships and the header checksum, checks for conflicts, stores records and an audit entry in a SQLite transaction, then atomically writes a new registry entry. Identical re-ingest does not append another audit entry.
 - At startup, the service applies pending migrations and loads the configured dataset from SQLite only after checking its registry header, schema, row count, synthetic flag, and checksum. Corrupt or mismatched data prevents readiness; the endpoint returns the standard error envelope.
-- `GET /readyz` is the only HTTP route. OpenAPI/docs routes are disabled until the API-contract phase. The response describes configuration, migrations, dataset, and the explicitly `not_implemented` model check; it does not provide predictions.
+- `GET /readyz` and the approved FR-34 `POST /segments/filter` are the current HTTP routes. OpenAPI/docs routes remain disabled until FR-14. Readiness describes configuration, migrations, dataset, and the explicitly `not_implemented` model check; it does not provide predictions.
 - `RequestIdMiddleware` generates a server-side ID, adds `X-Request-Id`, and supplies the request/dataset context used by JSON logs. Client-provided request IDs are ignored.
-- `src/adapter/series_index.py` reads every row from `val/series.csv` under `STL_DATA_DIR` and confines feed/supplement paths. `src/adapter/metadata.py` loads the six metadata tables; `src/core/eligibility.py` classifies session validity/completeness. `src/service/grid_ingest.py` wires hashes, bounded streaming, eligibility, local registry state, and audit updates into `ingest --source grid`. The configured sparse checkout has no event feeds, so real-feed decoding was not verified; `GridAdapter.list_series` is dynamic, while round/economy methods remain unimplemented pending reconstruction.
+- `src/adapter/series_index.py` reads every row from `val/series.csv` under `STL_DATA_DIR` and confines feed/supplement paths. `src/adapter/metadata.py` loads the six metadata tables; `src/core/eligibility.py` classifies session validity/completeness. `src/service/grid_ingest.py` wires hashes, bounded streaming, eligibility, local registry state, and audit updates into `ingest --source grid`; full ingestion and an unchanged-source repeat were verified against the pinned complete checkout. `src/adapter/segments.py` separately maps source index/metadata to FR-34 context records. `GridAdapter` round/economy normalized methods remain unimplemented pending later phases.
 
 ## Trust and persistence
 
@@ -53,4 +55,4 @@ SQLite stores normalized round/buy data, dataset headers, schema migration recor
 
 ## Not yet implemented
 
-Event reconstruction, feature engineering, supported team/player/ability analytics, competition filters, benchmarks, coaching recommendations, model training/inference/registry, cache, full health/metrics endpoints, API routes beyond `/readyz`, exported cards/provenance, Streamlit, authentication, backup/restore, and the offline package remain pending. The requirement-to-code status is maintained in `implementation-status.md`.
+Feature engineering and metrics, benchmarks, coaching recommendations, model training/inference/registry, cache, full health/metrics endpoints, API routes beyond `/readyz` and the FR-34 filter endpoint, exported cards/provenance, Streamlit, authentication, backup/restore, and the offline package remain pending. The requirement-to-code status is maintained in `implementation-status.md`.

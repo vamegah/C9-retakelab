@@ -42,7 +42,7 @@ def test_readyz_verifies_dataset_and_exposes_only_the_foundation_route(tmp_path:
     settings = _ready_settings(tmp_path)
     app = create_app(settings)
 
-    assert {route.path for route in app.routes} == {"/readyz"}
+    assert {route.path for route in app.routes} == {"/readyz", "/segments/filter"}
 
     (response,) = call_app(app, ("GET", "/readyz"))
 

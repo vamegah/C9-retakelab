@@ -40,6 +40,9 @@ class CompetitionSegment:
     tournament_name: str | None = None
     stage: str | None = None
     game_id: str | None = None
+    session: str | None = None
+    session_valid: bool | None = None
+    finished: bool | None = None
     team_id: str | None = None
     team_name: str | None = None
     player_id: str | None = None
@@ -58,7 +61,11 @@ class CompetitionSegment:
         for field_name in _OPTIONAL_TEXT_FIELDS:
             value = getattr(self, field_name)
             if value is not None:
-                _require_text(value, field_name)
+                _require_text(value, field_name, allow_padding=True)
+        for field_name in ("session_valid", "finished"):
+            value = getattr(self, field_name)
+            if value is not None and not isinstance(value, bool):
+                raise ValidationError(f"{field_name}: must be a boolean when present")
 
 
 @dataclass(frozen=True)
@@ -110,6 +117,7 @@ _OPTIONAL_TEXT_FIELDS = (
     "tournament_name",
     "stage",
     "game_id",
+    "session",
     "team_id",
     "team_name",
     "player_id",
@@ -144,11 +152,13 @@ _UNAVAILABLE_SOURCE_DIMENSIONS: Mapping[FilterDimension, str] = {
 }
 
 
-def _require_text(value: object, field_name: str) -> None:
-    if not isinstance(value, str) or not value or value.strip() != value:
-        raise ValidationError(
-            f"{field_name}: must be non-empty text without surrounding whitespace"
-        )
+def _require_text(value: object, field_name: str, *, allow_padding: bool = False) -> None:
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or (not allow_padding and value.strip() != value)
+    ):
+        raise ValidationError(f"{field_name}: must be non-empty text")
 
 
 def _availability(
@@ -221,7 +231,7 @@ def filter_competition_segments(
     for dimension, value in filters.items():
         if not isinstance(dimension, FilterDimension):
             raise ValidationError("filters: keys must be supported FilterDimension values")
-        _require_text(value, f"filters.{dimension.value}")
+        _require_text(value, f"filters.{dimension.value}", allow_padding=True)
         validated_filters[dimension] = value
 
     requested = tuple(sorted(validated_filters, key=lambda dimension: dimension.value))
