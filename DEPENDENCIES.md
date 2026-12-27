@@ -42,3 +42,11 @@ Direct test and quality tools are pinned in `requirements-dev.in`; `requirements
 - Development: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements-dev.txt'` — exit 0, `No known vulnerabilities found`.
 - Upstream evidence: [0.26.0 release notes](https://python-zstandard.readthedocs.io/en/0.26.0/news.html) state Python 3.11+ support and bundled zstd 1.6.0; [upstream license](https://github.com/indygreg/python-zstandard/blob/0.26.0/LICENSE) is BSD-3-Clause. The linked upstream notes put bundled zstd outside CVE-2026-124851's affected 1.5.1–1.5.7 range.
 - This scan is for the exact updated lock files, not a claim that NFR-22's complete notices-generation requirement is finished.
+
+### Security reassessment — CVE-2026-137940 — 2026-12-26
+
+- Current runtime scan: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements.txt'` — exit 0, `No known vulnerabilities found`.
+- Current development scan: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements-dev.txt'` — exit 0, `No known vulnerabilities found`.
+- These are scans of the existing pinned dependency closures only. Neither file includes Streamlit or Pillow; they do not clear the proposed FR-34 UI dependency.
+- Candidate-only, non-installing resolver check: `pip install --dry-run --ignore-installed --no-cache-dir streamlit==1.69.0` selected `pillow==13.0.0` under Streamlit's mandatory `pillow>=9.2.0,<14` constraint. The current GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 advisory marks `pillow<=13.0.0` affected and lists no fixed version. No candidate was added, installed, or reported as security-approved.
+- The detailed reachability, upstream patch status, and resolution criteria are in [docs/security/CVE-2026-137940.md](docs/security/CVE-2026-137940.md). Keep the FR-34 UI dependency gate blocked until its reassessment criteria pass.
