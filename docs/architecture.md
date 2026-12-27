@@ -37,7 +37,7 @@ flowchart LR
 
 The full uncompressed dataset must never be loaded into memory or copied into this repository. All source-derived registry state and caches remain local-only.
 
-For FR-34, `src/adapter/segments.py` projects `series.csv` and metadata into source-backed context rows, and `POST /segments/filter` applies the pure filter contract. It does not read or reconstruct event feeds, calculate analytics, or provide general FR-40 browsing. The Streamlit filter UI remains pending a security-reviewed dependency set.
+For FR-34, `src/adapter/segments.py` projects `series.csv` and metadata into source-backed context rows, and `POST /segments/filter` applies the pure filter contract. It does not read or reconstruct event feeds, calculate analytics, or provide general FR-40 browsing. The Streamlit filter UI remains blocked by CVE-2026-137940; see [the dependency security assessment](security/CVE-2026-137940.md). The planned filter-only UI does not need image uploads or image processing.
 
 ## Data flows and boundaries
 

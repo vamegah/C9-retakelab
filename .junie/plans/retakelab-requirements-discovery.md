@@ -303,7 +303,7 @@ Run final Foundation gates, inspect the complete application diff for source-dat
 - Add offline synthetic tests for source projection, endpoint contracts/errors, filter combinations, and unavailable dimensions; run focused and applicable backend gates, update traceability, and stop with the UI explicitly blocked.
 - Configured-source metadata projection covered all indexed series and metadata game sessions (20,879 segment rows, 857 series, 2,081 game sessions); no event feed was read. The full offline suite passed 423 tests with 4 source-dependent skips and 89.58% `src/core` coverage; Ruff, strict mypy, Foundation structural checks, Bandit, and both current-manifest dependency audits passed.
 
-### * Step 25: Complete the FR-34 UI controls
+### ! Step 25: Complete the FR-34 UI controls
 - Resume only when an exact Streamlit/Pillow dependency set is available and the actual dependency audit passes; record version, purpose, license, and scan evidence before installation into `.venv`.
 - Implement a thin UI filter flow that calls FastAPI only, exposes the FR-34 dimensions and availability, and does not implement broader FR-40 exploration or analytics.
 - Add offline UI/client tests, run focused and applicable gates, update FR-34 traceability, and stop before FR-35–39. Do not ignore or suppress dependency findings to force a pass.
