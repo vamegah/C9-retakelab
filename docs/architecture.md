@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The implemented Foundation uses Python/FastAPI, SQLite, and JSON. Domain records, validation, canonical hashing, audit-chain arithmetic, and FR-30 eligibility utilities live in `src/core/`; fixture, registry, SQLite, migration, and audit I/O live in `src/adapter/`; configuration, use cases, request tracing, logging, and the HTTP host live in `src/service/`. `src/cli.py` exposes `ingest` and `serve`. FR-28–31 discovery, metadata, eligibility, bounded streaming, and all-series GRID ingestion are implemented. FR-34 core filtering, source projection, and its approved filter API route are implemented; analytics, coaching, and UI controls are not.
+The implemented Foundation uses Python/FastAPI, SQLite, and JSON. Domain records, validation, canonical hashing, audit-chain arithmetic, and FR-30 eligibility utilities live in `src/core/`; fixture, registry, SQLite, migration, and audit I/O live in `src/adapter/`; configuration, use cases, request tracing, logging, and the HTTP host live in `src/service/`. `src/cli.py` exposes `ingest` and `serve`. FR-28–31 discovery, metadata, eligibility, bounded streaming, and all-series GRID ingestion are implemented. FR-34 core filtering, source projection, and its approved filter API route are implemented. The per-series FR-35–37 source-supported metric evidence components are implemented and bounded-source tested; they are not yet wired to an analytics API, cache, or UI, and no all-series metric run is claimed.
 
 ### Implemented Foundation flow (fixture only)
 
@@ -39,6 +39,8 @@ The full uncompressed dataset must never be loaded into memory or copied into th
 
 For FR-34, `src/adapter/segments.py` projects `series.csv` and metadata into source-backed context rows, and `POST /segments/filter` applies the pure filter contract. It does not read or reconstruct event feeds, calculate analytics, or provide general FR-40 browsing. The Streamlit filter UI remains blocked by CVE-2026-137940; see [the dependency security assessment](security/CVE-2026-137940.md). The planned filter-only UI does not need image uploads or image processing.
 
+For FR-35–37, `src/adapter/competitive_metrics.py` projects one reconstructed eligible series at a time into pure `src/core/team_metrics.py`, `src/core/player_metrics.py`, and `src/core/ability_metrics.py` evidence. The projector preserves competition, stage, map, patch, team/player/agent, game/session, event, and source-file hash context. It writes no metric aggregates and exposes no new route; source-supported computations and unavailable measures are documented in `provenance.md`.
+
 ## Data flows and boundaries
 
 - `ingest` reads the configured fixture, parses strict Pydantic records, verifies row relationships and the header checksum, checks for conflicts, stores records and an audit entry in a SQLite transaction, then atomically writes a new registry entry. Identical re-ingest does not append another audit entry.
@@ -55,4 +57,4 @@ SQLite stores normalized round/buy data, dataset headers, schema migration recor
 
 ## Not yet implemented
 
-Feature engineering and metrics, benchmarks, coaching recommendations, model training/inference/registry, cache, full health/metrics endpoints, API routes beyond `/readyz` and the FR-34 filter endpoint, exported cards/provenance, Streamlit, authentication, backup/restore, and the offline package remain pending. The requirement-to-code status is maintained in `implementation-status.md`.
+Retake-model analytics and bucketing/clustering/solver/profiler work (FR-5–11), contextual benchmarks and coaching recommendations (FR-38–39), model training/inference/registry, analytics cache, full health/metrics endpoints, API routes beyond `/readyz` and the FR-34 filter endpoint, exported cards/provenance, Streamlit, authentication, backup/restore, and the offline package remain pending. The FR-35–37 metric components are per-series evidence functions only; competition-wide aggregation and service/UI exposure remain future work. The requirement-to-code status is maintained in `implementation-status.md`.
