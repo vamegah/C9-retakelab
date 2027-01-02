@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RetakeLab approved coaching threshold configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "configuration_version",
+    "status",
+    "active",
+    "approval",
+    "sample_size_policy",
+    "recommendation_policy",
+    "rules"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "configuration_version": {"type": "string", "minLength": 1},
+    "status": {"const": "approved"},
+    "active": {"const": true},
+    "approval": {"$ref": "#/$defs/approval"},
+    "sample_size_policy": {"$ref": "#/$defs/sample_size_policy"},
+    "recommendation_policy": {"$ref": "#/$defs/recommendation_policy"},
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/coaching_rule"}
+    }
+  },
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approved_by", "approved_at", "approval_reference"],
+      "properties": {
+        "approved_by": {"type": "string", "minLength": 1},
+        "approved_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "approval_reference": {"type": "string", "minLength": 1}
+      }
+    },
+    "sample_size_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum_n",
+        "below_minimum",
+        "definitive_recommendation_requires_n_at_least"
+      ],
+      "properties": {
+        "minimum_n": {"const": 30},
+        "below_minimum": {"const": "LOW_CONFIDENCE"},
+        "definitive_recommendation_requires_n_at_least": {"const": 30}
+      }
+    },
+    "recommendation_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "comparison_context_required",
+        "source_provenance_required",
+        "causal_claims_allowed"
+      ],
+      "properties": {
+        "comparison_context_required": {"const": true},
+        "source_provenance_required": {"const": true},
+        "causal_claims_allowed": {"const": false}
+      }
+    },
+    "coaching_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_id",
+        "requirement_id",
+        "metric_id",
+        "entity_type",
+        "source_fields",
+        "formula",
+        "numerator",
+        "denominator",
+        "eligibility",
+        "support_unit",
+        "comparison_context",
+        "support_status",
+        "direction",
+        "threshold",
+        "action",
+        "measurable_outcome"
+      ],
+      "properties": {
+        "rule_id": {"type": "string", "minLength": 1},
+        "requirement_id": {"enum": ["FR-35", "FR-36", "FR-37"]},
+        "metric_id": {"type": "string", "minLength": 1},
+        "entity_type": {"enum": ["team", "player", "competition"]},
+        "source_fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "formula": {"type": "string", "minLength": 1},
+        "numerator": {"type": "string", "minLength": 1},
+        "denominator": {"type": "string", "minLength": 1},
+        "eligibility": {"type": "string", "minLength": 1},
+        "support_unit": {"type": "string", "minLength": 1},
+        "comparison_context": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "support_status": {"const": "source_supported"},
+        "direction": {"enum": ["weakness", "opportunity", "concentration"]},
+        "threshold": {"$ref": "#/$defs/threshold"},
+        "action": {"type": "string", "minLength": 1},
+        "measurable_outcome": {"type": "string", "minLength": 1}
+      }
+    },
+    "threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operator", "value", "minimum_sample_size"],
+      "properties": {
+        "operator": {"enum": ["<", ">"]},
+        "value": {"type": "number"},
+        "minimum_sample_size": {"const": 30}
+      }
+    }
+  }
+}

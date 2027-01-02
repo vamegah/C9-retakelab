@@ -316,3 +316,21 @@ Run final Foundation gates, inspect the complete application diff for source-dat
 - Add offline synthetic tests for metric calculations, eligibility and denominator boundaries, missing-versus-zero behavior, identity resolution, supplement joins/unmatched records, and provenance; add bounded permitted source checks without copying source rows or identities.
 - Run focused tests, the full offline suite with `src/core` coverage, lint, strict typing, and applicable security/structural checks; update requirement traceability and evidence. Stop before FR-38–39 and all later phases.
 - Verification: final full suite passed 459 tests in 170.51s with 88.32% `src/core` coverage; Ruff, strict mypy (41 files), Foundation structural checks, Bandit, and both dependency audits passed. The dynamic source check used one eligible series/supplement only. FR-35 pistol/economy remain explicitly unavailable, and FR-35–37 remain partial pending source-scale validation; no FR-38–39 work started.
+
+### ✓ Step 27: Implement FR-38 contextual benchmarks
+- Compare only like-for-like source-backed FR-35–37 metric evidence with matching metric definitions and context; retain each side's entity identity, context, support `n`, and source provenance.
+- Add offline tests for team, player, and competition comparisons, context mismatch, missing support, and descriptive non-causal reporting; do not invent metric formulas or a small-sample cutoff.
+- Do not infer or emit FR-39 coaching rules as part of this step. After FR-38 verification, record the remaining FR-39 policy blocker and stop before FR-40.
+
+### ! Step 28: Prepare FR-39 coaching threshold proposals without activation
+- Inventory every implemented FR-35–37 metric with verified source fields, formula, numerator/denominator, eligibility, support `n`, and provenance; distinguish unavailable metrics rather than proposing unsupported calculations.
+- Add `docs/coaching-threshold-proposals.md` and a proposed `data/coaching_thresholds.json` contract with candidate rules explicitly marked unapproved and not consumed by application code.
+- Add a separate, versioned schema for future approved coaching-threshold configuration with auditable approval metadata and the fixed `n >= 30` gate; keep candidates inactive and add no configuration consumer.
+- Add offline tests for candidate threshold boundaries, missing values, the fixed `n < 30` low-confidence gate, and unsupported metrics; tests must prove proposal-only inputs cannot emit recommendations.
+- Update traceability and stop for owner approval; do not alter ingestion, metric formulas, API/UI, or activate any candidate threshold.
+- The approved-config schema and focused tests were added, but verification is blocked: the pytest launch and even `Get-Location` returned Windows exit code `-1066598274` with no output. Do not claim this step passed until the terminal is available and the focused tests run.
+
+### ! Step 29: Activate approved FR-39 coaching rules
+- Begin only after the owner explicitly approves the exact metric-specific thresholds, evidence-quality rules, actions, measurable outcomes, and approval/version fields.
+- Implement only approved rules; preserve context, dataset identity, `n`, FR-33 source provenance, and non-causal language. Low-confidence evidence must not produce definitive coaching.
+- Add tests for approved boundaries, missing values, sample-size gates, unsupported metrics, action/outcome evidence, and provenance; do not begin FR-40 or later phases in this slice.
