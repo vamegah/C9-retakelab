@@ -50,3 +50,17 @@ Direct test and quality tools are pinned in `requirements-dev.in`; `requirements
 - These are scans of the existing pinned dependency closures only. Neither file includes Streamlit or Pillow; they do not clear the proposed FR-34 UI dependency.
 - Candidate-only, non-installing resolver check: `pip install --dry-run --ignore-installed --no-cache-dir streamlit==1.69.0` selected `pillow==13.0.0` under Streamlit's mandatory `pillow>=9.2.0,<14` constraint. The current GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 advisory marks `pillow<=13.0.0` affected and lists no fixed version. No candidate was added, installed, or reported as security-approved.
 - The detailed reachability, upstream patch status, and resolution criteria are in [docs/security/CVE-2026-137940.md](docs/security/CVE-2026-137940.md). Keep the FR-34 UI dependency gate blocked until its reassessment criteria pass.
+
+### Security reassessment — CVE-2026-137940 — 2026-12-28
+
+- Runtime: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements.txt'` — exit 0, `No known vulnerabilities found`.
+- Development: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements-dev.txt'` — exit 0, `No known vulnerabilities found`.
+- Official PyPI metadata still reports Pillow `13.0.0` as latest; the GitHub Advisory API still marks `<=13.0.0` affected and supplies no first fixed version. Streamlit `1.69.0` still requires `pillow>=9.2.0,<14`.
+- Neither Streamlit nor Pillow is installed or listed in the current dependency manifests. No dependency update is supported; the candidate UI/Step 25 gate remains blocked. Evidence and URLs: [CVE reassessment](docs/security/CVE-2026-137940.md).
+
+### Security reassessment — CVE-2026-137940 — 2027-01-01
+
+- Official PyPI and GitHub Advisory API checks still show Pillow `13.0.0` as latest, affected through `13.0.0`, and no first fixed version. Official latest Streamlit metadata reports `1.69.0` with `pillow>=9.2.0,<14`.
+- Runtime: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements.txt'` — exit 0, `No known vulnerabilities found`.
+- Development: `& '.\.venv\Scripts\pip-audit.exe' '-r' 'requirements-dev.txt'` — exit 0, `No known vulnerabilities found`.
+- These scans cover existing manifests only; neither includes Streamlit or Pillow. No dependency update is supported, and the planned UI/Step 25 gate remains blocked. See the [detailed reassessment](docs/security/CVE-2026-137940.md).

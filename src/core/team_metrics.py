@@ -129,6 +129,8 @@ def _validate_sample(sample: TeamMapSample | TeamRoundSample) -> None:
         raise ValidationError("eligible: must be a boolean")
     if sample.won is not None and type(sample.won) is not bool:
         raise ValidationError("won: must be a boolean or missing")
+    if not isinstance(sample.provenance, MetricProvenance):
+        raise ValidationError("provenance: must be a valid MetricProvenance")
     if sample.provenance.game_id != sample.game_id:
         raise ValidationError("provenance game_id does not match the sample")
     for field_name in ("competition", "stage", "patch"):
